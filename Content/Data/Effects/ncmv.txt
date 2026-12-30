@@ -42,6 +42,7 @@ asm
 	mul r0.xy, r0, r1
 	mul r0.xy, r0, c9.w
 	mul r2.xy, r0, r0
+	mul r2.xy, r2, r2
 	mul r0.xy, r0, r2
 	mul r3.x, r0.x, c13.x
 	mad r3.x, v3.x, c11.w, r3.x
@@ -104,7 +105,7 @@ technique t0
 		VertexShaderConstant[20] = { 0.0, 0.3333333, 0.6666667, 0.0 };
 		VertexShaderConstant[21] = { 6.0, 1.0, 0.0, 0.27 };
 		VertexShaderConstant[22] = { 0.583333, 2.333333, 0.65, 0.0 };
-		VertexShaderConstant[10] = { 0.2916667, 64.0000000, 0.1250000, 0.0625000 };
+		VertexShaderConstant[10] = { 0.0729167, 256.0000000, 0.0625000, 0.0312500 };
 		VertexShaderConstant[11] = { 0.0364583, 0.0729167, 0.2500000, 0.0790000 };
 		VertexShaderConstant[13] = { 0.5000000, 0.0550000, 0.6200000, 0.2500000 };
 		VertexShader = <VS>;

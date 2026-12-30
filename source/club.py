@@ -483,12 +483,34 @@ def on(path, x, d=0.0):
 
 
 FLAMES = [(x, 1.25, on(STAGE, x) - .35) for x in (-9.5, -5.2, 5.2, 9.5)]
-SPARKS = [(x, 1.25, on(STAGE, x) - .35) for x in (-7.4, -3.2, 3.2, 7.4)]
+SPARKS = [(x, 1.25, on(STAGE, x) - .35) for x in (-6.3, -3.2, 3.2, 6.3)]
 CO2 = [(-10.6, 1.3, -8.4), (10.6, 1.3, -8.4)]
 WALLPIC = 'nc_NOMIP_wallny.dds' if NEWYEAR else 'nc_NOMIP_wall.dds'
 BEND = .025                                                 # the LED blades hang in a curve: z = BEND * x * x (ncmv does the same)
 BLINDERS = [(x, 8.55, BLADEZ + BEND * x * x + .42) for x in (-6.4, -3.8, -1.25, 1.25, 3.8, 6.4)]     # on the front of the stage's truss
+# loudspeakers: middle x, bottom y, front z, width, height, depth, cones side by side, tilt in degrees
+SPEAKERS = {'hall': [], 'front': []}
+for _s in (-1, 1):
+    for _x in (12.85, 14.35):
+        for _y, _h, _n in ((.02, 1.26, 1), (1.3, 1.26, 1), (2.58, 1.1, 1), (3.7, .7, 2)): SPEAKERS['hall'].append((_s * _x, _y, -8.1, 1.46, _h, 1.5, _n, 0))
+    _y, _z = 8.1, -7.0
+    for _k in range(9):                                     # hung from the ceiling, in a curve
+        _a = math.radians(3.5 * _k); _y -= .38 * math.cos(_a); _z -= .38 * math.sin(_a)
+        SPEAKERS['hall'].append((_s * 11.7, _y, _z, 1.3, .36, .6, 3, 3.5 * _k))
+    for _x, _y, _z in ((BAR0[0] + _s * 5.2, L1, 22.6), (_s * 6.9, L2, 18.3)):
+        for _o, _h, _n in ((.02, 1.0, 1), (1.04, 1.0, 1), (2.06, .52, 2)): SPEAKERS['front'].append((_x, _y + _o, _z, 1.06, _h, .95, _n, 0))
 FRONT = on(FACADE, 2.4)                                     # the flat piece with the door
+
+
+def cabinets(part, speakers):
+    """boxes facing south; tilted ones look down"""
+    for x, y, z, w, h, d, n, tilt in speakers:
+        if not tilt: part.box((x - w / 2, y, z - d), (x + w / 2, y + h, z), .7, (1.3, 1.3)); continue
+        c, s = math.cos(math.radians(tilt)), math.sin(math.radians(tilt))
+        P = lambda u, back: (y + u * c + back * s, z + u * s - back * c)
+        q = [P(0, 0), P(h, 0), P(h, d), P(0, d)]; a, b = x - w / 2, x + w / 2
+        for i in range(4): part.quad([(a, *q[i]), (b, *q[i]), (b, *q[(i + 1) % 4]), (a, *q[(i + 1) % 4])])
+        for e in (a, b): part.quad([(e, *p) for p in q])
 
 
 def shell():
@@ -534,11 +556,10 @@ def shell():
         stairs(wood, dark, (s * 13.6, 0, -11.4), way, 2.2, 2.6, 1.2, (0, 0), neon_)
     solid((-3, 0, -13.9), (3, 1.2, -8))                               # no seam under the DJ
     booth(dark, None, 0, -11.7, 2.55, 1.2, None)
+    cabinets(dark, SPEAKERS['hall'])
     for s in (-1, 1):
-        for y0, y1, w in ((0, 1.3, .9), (1.3, 2.6, .9), (2.6, 3.6, .8), (3.6, 4.6, .8)):
-            c = s * 13.6
-            dark.box((c - w, y0 + .02, -9.6), (c + w, y1, -8.2), .5, (1.3, 1.3))
-        solid((s * 13.6 - .9, 0, -9.6), (s * 13.6 + .9, 4.6, -8.2))
+        solid((s * 13.6 - 1.5, 0, -9.6), (s * 13.6 + 1.5, 4.4, -8.1)); pole(dark, s * 11.7, -7.3, .03, 8.0, H + .3, 6, 2)
+        dark.box((s * 1.7 - .32, 1.2, on(STAGE, 1.7) - .75), (s * 1.7 + .32, 1.5, on(STAGE, 1.7) - .35), 1, (1, 1))     # monitors
     for x, z in PILLARS:
         pole(dark, x, z, .5, 0, H + .4, 20); solid((x - .42, 0, z - .42), (x + .42, H, z + .42))
     # bar on the east side
@@ -714,6 +735,10 @@ def front():
     deck(wood, wood, BARSTAGE, b0 + .02, by, by + .5)
     for x, s in ((-3.0, -1), (6.0, 1)): plane(wood, 'x', x, b0, 21.7, by, by + .5, s)
     booth(dark, None, bx, b0 + 1.4, 1.75, by + .5, None)
+    cabinets(dark, SPEAKERS['front'])
+    for s in (-1, 1):
+        solid((bx + s * 5.2 - .53, by, 21.65), (bx + s * 5.2 + .53, by + 2.6, 22.6)); solid((s * 6.9 - .53, L2, 17.35), (s * 6.9 + .53, L2 + 2.6, 18.3))
+    dark.box((16.6, by + 3.55, 27.12), (19.8, by + 4.5, 27.22), 1, (1, 1))                  # board of the ROOFTOP sign
     stairs(wood, dark, (bx + 5.7, by, b0 + 1.3), '-x', 1.8, 1.2, .5, (0, 0), strip)
     counter(wood, dark, tubes_front, LOADBAR, by)
     dark.box((x0, by, bz - 3.8), (x0 + .6, by + 1.0, bz + 3.8), 1, (2, 2), 'XzZY'); solid((x0, by, bz - 3.8), (x0 + .6, by + 2.5, bz + 3.8))
@@ -830,8 +855,8 @@ def screens():
         """facing south (s = 1) or north (-1)"""
         a, b = (x0, x1) if s > 0 else (x1, x0)
         part.quad([(a, y0, z), (b, y0, z), (b, y1, z), (a, y1, z)], FULL, [uv2] * 4)
-    led = Part(WALLPIC, 'ncsc', True, 'ledwall')
-    picture(led, LEDWALL[3:24], 1.7, 8.7, (.625, .36))
+    led = Part(WALLPIC, 'ncsx', True, 'ledwall')
+    picture(led, LEDWALL[3:24], 1.7, 8.7, (.5, .36))
     side = Part('nc_NOMIP_move.dds', 'ncsc', True, 'side')          # flanking the wall, and the booths' fronts
     for p in (LEDWALL[:4], LEDWALL[23:]): picture(side, p, 1.7, 8.7, (.5, .5))
     picture(side, arc(0, -11.7, 2.55, 236, 124, 14), 1.28, 2.2, (.25, .55), .03)
@@ -854,7 +879,22 @@ def screens():
     panel(eq, bx - 5.6, bx - 4.6, by + .1, by + 4.2, BARROOM[2] + .06, (.2, .5))
     panel(eq, bx + 4.6, bx + 5.6, by + .1, by + 4.2, BARROOM[2] + .06, (.6, .5))
     picture(eq, HALLBAR, .1, 1.0, (.4, .4), .02)
-    return [led, side, floor, eq, load]
+    cone = Part('nc_NOMIP_speaker.dds', 'ncsc', True, 'speakers')
+    for x, y, z, w, h, d, n, tilt in SPEAKERS['hall'] + SPEAKERS['front']:
+        c, s = math.cos(math.radians(tilt)), math.sin(math.radians(tilt))
+        for k in range(n):
+            a, b = x - w / 2 + w * k / n + .02, x - w / 2 + w * (k + 1) / n - .02
+            lo, hi = (y + .02 * c, z + .012 + .02 * s), (y + (h - .02) * c, z + .012 + (h - .02) * s)
+            cone.quad([(a, *lo), (b, *lo), (b, *hi), (a, *hi)], FULL, [(0, .5)] * 4)
+    for k in range(len(STAGE) - 1): picture(cone, STAGE[k:k + 2], .1, 1.02, (0, .5), .03)       # along the front of the stage
+    for p in (side, floor, eq, cone): speed(p, 1)
+    speed(load, .25)
+    return [led, side, floor, eq, load, cone]
+
+
+def speed(part, v):
+    """of its pictures; 1 = the sheet takes 8 beats"""
+    part.n = [(v, 0, 0)] * len(part.v)
 
 
 def moving():
@@ -865,7 +905,7 @@ def moving():
     y0, y1, h, d = 4.1, 7.4, BLADEW / 2 - .03, .07
     for i in range(BLADES):
         x = (i - (BLADES - 1) / 2) * BLADEW
-        t2 = [(x * .1, i * .035)] * 4
+        t2 = [(x * .1, .808 + i * .028)] * 4             # flat around beat 6 of the picture sheet
         u0, u1 = E + (1 - 2 * E) * i / BLADES, E + (1 - 2 * E) * (i + 1) / BLADES
         for k in range(2):                  # in halves: parts of 32 triangles or less are moved by the CPU
             a, b = y0 + .05 + (y1 - y0 - .1) * k / 2, y0 + .05 + (y1 - y0 - .1) * (k + 1) / 2
@@ -1000,7 +1040,7 @@ def signs():
     sign('nc_sgload.tga', (12.05, 31.0), (12.05, 24.0), by + 2.9, by + 4.2, .5)
     sign('nc_sgload.tga', (BARROOM[0] + .05, bz + 3.8), (BARROOM[0] + .05, bz - 3.8), by + 3.15, by + 4.2, .5)
     sign('nc_sgbalc.tga', (12.2, 14.56), (16.8, 14.56), by + 2.85, by + 3.8, .85)
-    sign('nc_sgroof.tga', (19.9, 18.3), (19.9, 26.3), by + 2.6, by + 4.0, .1)
+    sign('nc_sgroof.tga', (16.65, 27.25), (19.75, 27.25), by + 3.6, by + 4.45, .1)          # over the foot of the stairs
     bottles = Part('nc_bottles.tga', 'ncne', True, 'bottles2')
     for y in (by + 1.0, by + 1.95):
         for k in range(8):

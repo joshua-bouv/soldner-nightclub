@@ -21,6 +21,7 @@ asm
 	vs.1.1
 	mov r0, c8.x
 	mul r0.x, r0.x, c10.x
+	mul r0.x, r0.x, v1.x
 	add r0.x, r0.x, v3.x
 	frc r0.xy, r0.x
 	mul r0.x, r0.x, c10.y

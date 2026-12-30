@@ -43,6 +43,13 @@ def sheet(name, frame):
     dds(name, big)
 
 
+def sheet32(name, frame):
+    big = np.zeros((4096, 4096, 3), np.uint8)
+    for i in range(256):
+        big[i // 16 * N:i // 16 * N + N, i % 16 * N:i % 16 * N + N] = frame(i / 8.0) * 255
+    dds(name, big)
+
+
 def font(px):
     for f in ('impact.ttf', 'arialbd.ttf'):
         try:
@@ -68,28 +75,26 @@ A = np.arctan2(V, U * AX) / TAU
 led = ((X % 4 < 3) & (Y % 4 < 3)) * .22 + .78            # faint LED grid
 
 
-def wall_a(i, t, beat, extra=None):
-    b = beat % 1
+def wall_a(beat, extra=None):
+    """32 beats: the names, (HAPPY NEW YEAR,) a tunnel, spokes and rings"""
+    b, b4 = beat % 1, beat % 4
     hit = (1 - b) ** 2
-    if beat < 3:                                         # tunnel
-        z = .55 / (R + .08)
-        g = np.sin(TAU * (z * 1.5 - t * 8)) * np.sin(TAU * (A * 8 + .5 * np.sin(TAU * t)))
-        c = hsv(.55 + .12 * z + t, 1, np.clip(g * 3, 0, 1) * np.clip(R * 1.3, 0, 1) * (.55 + .45 * hit))
-    elif beat < 4:                                       # name slam
-        s = 1 + .5 * (1 - min(1, b * 3)) ** 2
+    if beat < (8 if extra is None else 12):              # name slam, one bar each
+        T, col = ((T1, (1, .95, .9)), (SW, (1, .30, .14)), (extra, (1, .76, .28)))[int(beat / 4)]
+        s = 1 + .5 * (1 - min(1, b4 * 3)) ** 2
         yy = np.clip(((V / s + 1) / 2 * N).astype(int), 0, N - 1)
         xx = np.clip(((U / s + 1) / 2 * N).astype(int), 0, N - 1)
-        flash = max(0, 1 - b * 4)
-        c = T1[yy, xx][..., None] * np.array([1, .95, .9]) + flash * .6
-        c = c + (np.abs(np.sin(TAU * (V * 6 - t * 8))) ** 8)[..., None] * np.array([1, .1, .3]) * .5 * (1 - T1[yy, xx])[..., None]
-    elif beat < (7 if extra is None else 6):             # spokes and rings
-        g = np.sin(TAU * (A * 12 + t * 4)) > .2
-        ring = np.exp(-((R - b * 2.6) / .16) ** 2)
-        c = hsv(.86 + .2 * R - t, 1, g * (.25 + .5 * hit) * np.clip(1.6 - R * .5, 0, 1)) + ring[..., None] * np.array([1, .8, .4])
-    else:                                                # strobe text
-        T2 = SW if extra is None or beat >= 7 else extra
-        on = int(b * 2) % 2 == 0
-        c = (T2 if on else 1 - T2)[..., None] * np.array([1, .25, .1] if on else [.9, .9, 1])
+        T = T[yy, xx][..., None]
+        c = T * np.array(col) * (.75 + .25 * hit) + max(0, 1 - b4 * 4) * .5
+        c = c + (np.abs(np.sin(TAU * (V * 6 - beat / 2))) ** 8)[..., None] * np.array([1, .1, .3]) * .5 * (1 - T)
+    elif beat < 20:                                      # tunnel
+        z = .55 / (R + .08)
+        g = np.sin(TAU * (z * 1.5 - beat / 2)) * np.sin(TAU * (A * 8 + .5 * np.sin(TAU * beat / 16)))
+        c = hsv(.55 + .12 * z + beat / 16, 1, np.clip(g * 3, 0, 1) * np.clip(R * 1.3, 0, 1) * (.55 + .45 * hit))
+    else:                                                # spokes and rings
+        g = np.sin(TAU * (A * 12 + beat / 4)) > .2
+        ring = np.exp(-((R - beat % 2 * 1.4) / .16) ** 2)
+        c = hsv(.86 + .2 * R - beat / 16, 1, g * (.25 + .5 * hit) * np.clip(1.6 - R * .5, 0, 1)) + ring[..., None] * np.array([1, .8, .4])
     return np.clip(c, 0, 1) * led[..., None]
 
 
@@ -105,8 +110,8 @@ def tri(a, r):
 def wall_b(i, t, beat):
     im = Image.new('RGB', (N * 2, N * 2))
     d = ImageDraw.Draw(im)
-    b = beat % 1
-    n = 3 + int(beat) % 4
+    b = beat / 2 % 1
+    n = 3 + int(beat / 2)
     for k in range(9):
         r = ((k + b * 2) / 9 * 1.5) % 1.5 * N
         a0 = TAU * t * (1 if k % 2 else -1) + k * .2
@@ -114,7 +119,7 @@ def wall_b(i, t, beat):
         col = tuple(int(255 * c) for c in hsv(np.array(t + k * .06), 1.0, 1.0))
         d.polygon(pts, outline=col, width=9)
     c = np.asarray(im.resize((N, N), Image.LANCZOS)) / 255.0
-    bar = np.exp(-((V + 1.2 - 2.4 * b) / .12) ** 2)
+    bar = np.exp(-((V + 1.2 - 2.4 * (beat % 1)) / .12) ** 2)
     return np.clip(c + bar[..., None] * np.array([.5, .9, 1]) * .8, 0, 1) * led[..., None]
 
 
@@ -166,7 +171,7 @@ def load_e(i, t, beat, what='LOADING', tips=('TIP: DRINK WATER', 'ALMOST THERE')
     d.text((512, 375), '%d %%' % p, font=font(80), fill=c, anchor='mm')
     d.text((512, 460), tips[beat >= 4], font=font(62), fill=(150, 190, 170), anchor='mm')
     a = np.asarray(im.resize((N, N), Image.LANCZOS)) / 255.0
-    return np.clip(a * (.75 + .35 * (1 - b)), 0, 1) * led[..., None]
+    return np.clip(a, 0, 1) * led[..., None]
 
 
 # ---- equaliser pillars -----------------------------------------------------------------------
@@ -183,6 +188,19 @@ def eq_d(i, t, beat):
     on = row < (lvl[col] * 20)
     m = ((X * 8 / N) % 1 > .14) & (((N - 1 - Y) * 20 / N) % 1 > .25)
     return hsv(.38 - row / 20 * .40, 1, (on * .95 + .05) * m)
+
+
+def speaker(i, t, beat):
+    """one cone with a ring of light; it jumps on the beat"""
+    hit = (1 - beat % 1) ** 2
+    r = np.hypot(U, V); q = r / (1 + .09 * hit)
+    c = np.full(r.shape, .10) + .10 * (np.maximum(np.abs(U), np.abs(V)) > .95)
+    c = np.where(r < .80, .05, c)
+    c = np.where(q < .72, .20 + .16 * np.cos((q - .64) / .08 * math.pi / 2), c)          # surround
+    c = np.where(q < .56, .10 + .22 * q + .06 * np.clip(-V, -1, 1) + .05 * hit, c)       # cone
+    c = np.where(q < .20, .16 + .34 * np.clip(1 - np.hypot(U + .06, V + .08) / .2, 0, 1), c)
+    led_ring = np.exp(-((r - .87) / .035) ** 2)[..., None] * hsv(np.full(r.shape, .52 + .5 * (int(beat) // 4)), .9, 1.0) * (.25 + .75 * hit)
+    return np.clip(c[..., None] * np.array([.95, .97, 1.05]) + led_ring, 0, 1)
 
 
 def glow(p):
@@ -207,10 +225,11 @@ def noise(n=N, octaves=5, seed=1):
 
 
 def main():
-    sheet('nc_NOMIP_wall', wall_a)
-    sheet('nc_NOMIP_wallny', lambda *a: wall_a(*a, NY))
+    sheet32('nc_NOMIP_wall', wall_a)
+    sheet32('nc_NOMIP_wallny', lambda beat: wall_a(beat, NY))
     sheet('nc_NOMIP_loadny', lambda *a: load_e(*a, tips=('INSTALLING NEW YEAR', 'HAPPY NEW YEAR')))
     sheet('nc_NOMIP_move', wall_b)
+    sheet('nc_NOMIP_speaker', speaker)
     sheet('nc_NOMIP_floor', floor_c)
     sheet('nc_NOMIP_load', load_e)
     sheet('nc_NOMIP_eq', eq_d)

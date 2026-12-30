@@ -1075,6 +1075,7 @@
 	<_nc_NOMIP_floor iType="11"/>
 	<_nc_NOMIP_loadny iType="11"/>
 	<_nc_NOMIP_move iType="11"/>
+	<_nc_NOMIP_speaker iType="11"/>
 	<_nc_NOMIP_wallny iType="11"/>
 	<_nc_NOMIP_wall iType="11"/>
 	<_nc_NOMIP_load iType="11"/>

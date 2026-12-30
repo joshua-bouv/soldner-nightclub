@@ -14,7 +14,21 @@ GROUP = "L"				# the club's gesture group in Gestures.xml
 DANCES = "ABCDEFG"			# H clap, I wave, J breakdance
 BODIES = [ "Body_CombatSuit", "Body_Medic", "Body_Sniper", "Body_Swat", "Body1" ]
 
+# what the show does: (beat of the song, look)
+CALM, GROOVE, PEAK, DARK, DROP = range(5)
+HALLCUES = [ (0, GROOVE), (48, CALM), (62, DARK), (64, DROP), (68, PEAK), (128, DROP), (132, PEAK), (192, CALM), (222, DARK), (224, DROP), (228, GROOVE), (320, CALM), (336, GROOVE) ]
+BARCUES = [ (0, GROOVE), (108, CALM), (160, GROOVE) ]
+DIM = (0.6, 1.0, 1.2, 0.15, 1.0)	# the real lights in each look
+
 club = None
+
+
+def Look(cues, beat) :
+	look = GROOVE
+	for at, what in cues :
+		if beat >= at :
+			look = what
+	return look
 
 
 def Hue(h, v = 1.0) :
@@ -49,14 +63,19 @@ def Zone(x, y, z) :
 class Music :
 	# Every room's music plays all the time, the room decides how loud each is.
 	# sound, length in ms, starts on a bar line
+	# LATE: the same from bar 4 on. The songs start on an 8 bar line of the lights
+	LATE = { "club_in" : "club_in_b", "club_out" : "club_out_b" }
 	TRACKS = [ ("club_in", 352 * BEAT, 1), ("club_out", 352 * BEAT, 1), ("club_load", 192 * BEAT, 1), ("club_roof", 201000.0, 0) ]
 
 	def __init__(self) :
 		folder = MsgSys.GetFolderID("\\Sound\\Sounds")
 		self.config = MsgSys.GetPropertyID(MsgSys.GetFolderID("\\Config"), "Config")
 		self.sounds = [ MsgSys.GetPropertyID(folder, t[0]) for t in self.TRACKS ]
+		self.late = [ self.LATE.has_key(t[0]) and MsgSys.GetPropertyID(folder, self.LATE[t[0]]) for t in self.TRACKS ]
 		self.ids = [ None ] * len(self.TRACKS)
+		self.starts = [ None ] * len(self.TRACKS)
 		self.next = [ None ] * len(self.TRACKS)
+		self.skip = [ 0 ] * len(self.TRACKS)
 		self.level, self.nudge = (0.0, 0.0, 0.0, 0.0), 0
 
 
@@ -86,11 +105,17 @@ class Music :
 			name, length, onbar = self.TRACKS[i]
 			if self.next[i] is None :
 				self.next[i] = now
-				if onbar :		# the first bar on a 4 bar line of the lights
-					self.next[i] = (int((now + LEAD) / (16 * BEAT)) + 1) * 16 * BEAT - LEAD
+				if onbar :
+					line = int((now + LEAD) / (16 * BEAT)) + 1
+					self.skip[i] = line % 2 * 16 * BEAT
+					if self.skip[i] and not self.late[i] :
+						line, self.skip[i] = line + 1, 0
+					self.next[i] = line * 16 * BEAT - LEAD
 			if now >= self.next[i] - 32 :		# the tick closest to it
-				self.ids[i] = Sound.Play2D(name)
-				self.next[i] += length
+				self.ids[i] = Sound.Play2D(self.skip[i] and self.LATE[name] or name)
+				self.starts[i] = self.next[i] + LEAD - self.skip[i]
+				self.next[i] += length - self.skip[i]
+				self.skip[i] = 0
 			elif self.ids[i] is not None and now < self.next[i] - 1000 and not Sound.IsPlaying(self.ids[i]) :
 				self.next[i] = None			# the game was paused
 				self.ids[i] = None
@@ -103,7 +128,7 @@ class Music :
 
 
 	def SetLevels(self) :
-		for pid, level in zip(self.sounds, self.level) :
+		for pid, level in zip(self.sounds, self.level) + [ (p, l) for p, l in zip(self.late, self.level) if p ] :
 			s = Property.CAccess(pid)
 			s.Lock()
 			s.volume = level
@@ -128,7 +153,7 @@ class Club :
 		self.x, self.y, self.z = x, sgp.HeightAt(x, z) + FLOOR, z
 		self.ax, self.az = areax, areaz
 		self.objects, self.lights, self.dancers, self.guests = [], [], [], 0
-		self.inside = self.zone = self.visitors = None
+		self.inside = self.zone = self.look = self.visitors = None
 		self.show = show
 		self.config = MsgSys.GetPropertyID(MsgSys.GetFolderID("\\Config"), "Config")
 		self.scene = MsgSys.GetFolderID("\\Scenegraph\\Scene")
@@ -189,13 +214,25 @@ class Club :
 		return pid
 
 
-	def Show(self, zone) :
+	def Look(self, zone, now) :
+		# where the song of this room is
+		i = (0, 2)[zone == "bar"]
+		start = self.music.starts[i]
+		if start is None or zone == "roof" :
+			return GROOVE
+		return Look((HALLCUES, BARCUES)[zone == "bar"], (now + 40 - start) / BEAT)
+
+
+	def Show(self, zone, look) :
 		# lasers and haze go through walls and floors, so only the rooms that can see them show them
+		lit, full = look != DARK, look in (PEAK, DROP)
+		lasers = lit and look != CALM
 		deep = zone in ("hall", "tunnel", "bar")
 		hall = zone in ("hall", "tunnel", "landing")
-		for mesh, on in (("nc_night", deep), ("nc_laser", hall), ("nc_dots", hall), ("nc_haze", hall), ("nc_beam", hall),
-				("nc_b_laser", zone == "bar"), ("nc_b_beam", zone in ("bar", "landing")), ("nc_b_haze", zone in ("bar", "landing")),
-				("nc_r_beam", zone in ("roof", "street")), ("nc_blinder", hall), ("nc_confetti", hall),
+		for mesh, on in (("nc_night", deep), ("nc_laser", hall and lasers), ("nc_dots", hall), ("nc_haze", hall), ("nc_beam", hall and lit), ("nc_spot", not hall or lit),
+				("nc_spark", not hall or lasers), ("nc_flame", not hall or full), ("nc_co2", not hall or full),
+				("nc_b_laser", zone == "bar" and lasers), ("nc_b_beam", zone in ("bar", "landing") and lit), ("nc_b_haze", zone in ("bar", "landing")),
+				("nc_r_beam", zone in ("roof", "street")), ("nc_blinder", hall and look == DROP), ("nc_confetti", hall and full),
 				("nc_fireworks", zone in ("roof", "street"))) :
 			if not self.places.has_key(mesh) :
 				continue
@@ -295,20 +332,20 @@ class Club :
 		s.Unlock()
 
 
-	def Lights(self, zone, beat) :
+	def Lights(self, zone, beat, look) :
 		# The game has 8 real lights in all, so all of the club's go to the room the player is in.
 		# x, y, z, colour, brightness, reach
-		pulse = 1.0 - 0.6 * (beat % 1.0)
+		pulse = (1.0 - 0.6 * (beat % 1.0)) * DIM[look]
 		bar = int(beat / 4)
 		slow = beat / 64.0
 		turn = [ beat / 16 * 2 * math.pi + i * math.pi / 2 for i in range(4) ]
 		if zone == "hall" :
 			l = [ (9 * math.cos(turn[i]), 5.5, 8 * math.sin(turn[i]), Hue(bar * 0.27 + i * 0.25), 1.3 * pulse, 14) for i in range(4) ]
-			# flames every 2 bars (same formula as Effects/ncfr.txt)
-			if beat % 64 < 4 :		# the blinders (Effects/ncgl.txt)
+			if look == DROP :		# the blinders (Effects/ncgl.txt)
 				return l + [ (0, 7.5, -4, 0xfff0d0, 0.2 + 5.0 * (1 - beat % 1.0) ** 2, 26) ]
+			# flames every 2 bars (same formula as Effects/ncfr.txt)
 			f = (beat / 8 + 0.5) % 1.0
-			if f < 0.2 :
+			if f < 0.2 and look == PEAK :
 				return l + [ (0, 4, -6, 0xff8830, 3.0 * (1 - f / 0.2), 22) ]
 			return l + [ (0, 6.5, -11, Hue(bar * 0.27 + 0.6), 0.9 * pulse, 12) ]
 		if zone == "tunnel" :
@@ -336,13 +373,15 @@ class Club :
 		beat = now / BEAT
 		zone = Zone(x, y, z)
 		self.music.Tick(now, zone, x, y, z)
-		for pid, l in zip(self.lights, self.Lights(zone, beat)) :
+		look = self.Look(zone, now)
+		for pid, l in zip(self.lights, self.Lights(zone, beat, look)) :
 			self.SetLight(pid, *l)
 		inside = zone in ("hall", "tunnel", "bar")
 		if zone != self.zone :
 			LOG("NIGHTCLUB: player in %s" % zone)
-			self.zone = zone
-			self.Show(zone)
+		if (zone, look) != (self.zone, self.look) :
+			self.zone, self.look = zone, look
+			self.Show(zone, look)
 		if inside != self.inside :
 			self.inside = inside
 			self.Weather((1, 0)[inside])		# off: no sky
@@ -350,7 +389,8 @@ class Club :
 			# the two suns light the people
 			bar = int(beat / 4)
 			if zone in ("hall", "bar") :
-				a, b = Hue(bar * 0.27, 0.85 - 0.5 * (beat % 1.0)), Hue(bar * 0.27 + 0.45, 0.55)
+				k = min(1.0, DIM[look] + 0.1)
+				a, b = Hue(bar * 0.27, k * (0.85 - 0.5 * (beat % 1.0))), Hue(bar * 0.27 + 0.45, k * 0.55)
 			else :
 				a, b = Hue(beat / 64, 0.6), Hue(beat / 64 + 0.4, 0.5)
 			for pid, colour in ((self.sun, a), (self.sun2, b)) :

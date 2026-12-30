@@ -4,6 +4,7 @@ club_load  The Loading Bar: Dyn_MapLoad (the loading screen) sped up from 103 to
 club_roof  roof terrace: pxmf_credits as it is
 club_in    main hall: one 88 bar DJ set (2:31) out of two tracks, both 140 beats a minute
 club_out   the same, heard through the wall
+club_in_b, club_out_b   both from bar 4 on
 
 bars  0-16  last 16 bars of ambience1 (techno) under the 16 bar build of secretwarstheme
      16-48  the theme at full energy
@@ -43,17 +44,19 @@ def main():
     k = int(TAIL * SR); mix[-k:] *= np.linspace(1, 0, k)[:, None]
     wall = low(mix, 140)
     rms = np.sqrt((mix ** 2).mean())
-    write('club_in', mix * .176 / rms); write('club_out', wall * .176 / rms)
+    write('club_in', mix * .176 / rms); write('club_out', wall * .176 / rms, '64k')
+    for name, m, rate in (('club_in_b', mix, '160k'), ('club_out_b', wall, '64k')):
+        m = m[at(4):] * .176 / rms; m[:200] *= np.linspace(0, 1, 200)[:, None]; write(name, m, rate)
     x = load('Dyn_MapLoad', LOAD1, 'rubberband=tempo=%.6f:transients=crisp' % (140 / 103.02))[:int((48 * BAR + TAIL) * SR)].astype(float)
     x[-k:] *= np.linspace(1, 0, k)[:, None]; x[:200] *= np.linspace(0, 1, 200)[:, None]
     write('club_load', x * .17 / np.sqrt((x ** 2).mean()))
     x = load('pxmf_credits', 0)
     write('club_roof', x * .13 / np.sqrt((x ** 2).mean()))
 
-def write(name, x):
+def write(name, x, rate='160k'):
     x = np.where(abs(x) > .7, np.sign(x) * (.7 + .28 * np.tanh((abs(x) - .7) / .28)), x)		# soft limit
     subprocess.run([FF, '-v', 'error', '-y', '-f', 'f32le', '-ar', str(SR), '-ac', '2', '-i', '-', '-map_metadata', '-1', '-write_xing', '0', '-id3v2_version', '0',
-                    '-c:a', 'libmp3lame', '-b:a', '160k', os.path.join(OUT, name + '.mp3')], input=x.astype('f4').tobytes(), check=True)
+                    '-c:a', 'libmp3lame', '-b:a', rate, os.path.join(OUT, name + '.mp3')], input=x.astype('f4').tobytes(), check=True)
     print(name, '%.2f s' % (len(x) / SR), 'peak %.2f rms %.3f' % (abs(x).max(), np.sqrt((x ** 2).mean())), os.path.getsize(os.path.join(OUT, name + '.mp3')) // 1024, 'KB')
 
 main()

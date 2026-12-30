@@ -4,13 +4,13 @@
 
 A nightclub on three levels, with 51 guests, for single player and multiplayer. You start in the street; walk in. Cars keep dropping off more guests, who dance, wander round and get picked up again.
 
-- **Main hall**: through the foyer and a round tunnel of light. Lasers, moving spotlights, a spinning mirror ball, haze, CO2 jets, flames, sparks, blinders over the stage, a round flashing dancefloor, and a curved wall of eight LED panels that turn and move together.
+- **Main hall**: through the foyer and a round tunnel of light. Lasers, moving spotlights, a spinning mirror ball, haze, CO2 jets, flames, sparks, blinders over the stage, a round flashing dancefloor, a curved wall of eight LED panels that turn and move together, and stacks of loudspeakers whose cones jump on the beat.
 - **Balcony**: over the main hall, up the stairs from the dancefloor or from the first floor.
 - **The Loading Bar**: first floor, up the stairs in the foyer. Its own stage, bar and dancefloor.
 - **Rooftop**: up the next stairs. An open-air stage and bar.
 - **New Year**: signs, confetti in the main hall and fireworks behind the club.
 
-Every room plays its own music, all of it from the game: `ambience1` and `secretwarstheme` in the main hall, the loading screen's `Dyn_MapLoad` (sped up) in The Loading Bar and `pxmf_credits` on the roof. The lights follow the beat, except on the roof.
+Every room plays its own music, all of it from the game: `ambience1` and `secretwarstheme` in the main hall, the loading screen's `Dyn_MapLoad` (sped up) in The Loading Bar and `pxmf_credits` on the roof. The lights follow the beat, except on the roof, and in the main hall and The Loading Bar also the song: calm in the breaks, dark just before a drop, everything on at the drop.
 
 ## Install
 

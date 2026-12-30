@@ -245,7 +245,7 @@ def particles(size, grow, gravity, spread, up, life, period, duty, colours, stre
 SHADERS = {}
 # draws nothing: every corner lands on one point behind the picture
 SHADERS['ncnv'] = effect('\tmov r0, c21.z\n\tmov oPos, r0\n\tmov oT0, v2\n\tmov oD0, r0\n', {})
-# ---- picture sheet: 8 x 8 frames, 8 frames a beat, so 64 frames = 8 beats -------------------
+# ---- picture sheet: 8 x 8 frames, 8 frames a beat, so 64 frames = 8 beats. Normal x = speed ---
 SHEET = '''
 	mov r0, c8.x
 	mul r0.x, r0.x, c10.x
@@ -263,16 +263,21 @@ SHEET = '''
 	mad oT0.xy, v2, c10.z, r1
 '''
 SHC = {10: (BPS / 8, 64.0, 0.125, 0.0625)}
-SHADERS['ncsc'] = effect(SHEET + '\tmov oD0, v3.y\n\tm4x4 oPos, v0, c0\n', SHC, SOLID, mip='None')
+SHADERS['ncsc'] = effect(SHEET.replace('	mul r0.x, r0.x, c10.x\n', '	mul r0.x, r0.x, c10.x\n	mul r0.x, r0.x, v1.x\n') + '\tmov oD0, v3.y\n\tm4x4 oPos, v0, c0\n', SHC, SOLID, mip='None')
+
+# 16 x 16 frames = 32 beats
+WIDE = {10: (BPS / 32, 256.0, 0.0625, 0.03125)}
+SHADERS['ncsx'] = effect(SHEET + '\tmov oD0, v3.y\n\tm4x4 oPos, v0, c0\n', WIDE, SOLID, mip='None')
 
 # ---- LED blades: turn about their own upright axis and go up and down (uv2 = pivot x, place in the wave).
-# Both are the cube of a sine: most of the time the blades stand as one flat screen, then a wave runs through
+# Both are the fifth power of a sine: most of the time the blades stand as one flat screen, then a wave runs through
 SHADERS['ncmv'] = effect(SHEET.replace('	add r0.x, r0.x, v3.x\n', '') + '''
 	mov r0, c8.x
 	mul r0.xy, r0, c11.xy
 	add r0.xy, r0, v3.y
 ''' + sine('r0', 'r1') + '''
 	mul r2.xy, r0, r0
+	mul r2.xy, r2, r2
 	mul r0.xy, r0, r2
 	mul r3.x, r0.x, c13.x
 	mad r3.x, v3.x, c11.w, r3.x
@@ -292,7 +297,7 @@ SHADERS['ncmv'] = effect(SHEET.replace('	add r0.x, r0.x, v3.x\n', '') + '''
 	mov r4.w, c9.y
 	m4x4 oPos, r4, c0
 	mov oD0, c13.z
-''', {**SHC, 11: (BPS / 64, BPS / 32, 0.25, 0.079), 13: (0.5, 0.055, 0.62, 0.25)}, SOLID, mip='None')
+''', {**WIDE, 11: (BPS / 64, BPS / 32, 0.25, 0.079), 13: (0.5, 0.055, 0.62, 0.25)}, SOLID, mip='None')
 
 # ---- mirror ball round its own middle: every mirror flashes when it faces one of the lamps (uv2.x = its colour)
 SPIN = 0.05                                 # turns a second, the spots on the walls go round with it
@@ -437,26 +442,21 @@ SHADERS['ncmb'] = effect('''
 ''' + BILL + OUT + CORNERUV + hue('v3.x') + '\tmad oD0, r9, c13.w, c13.w\n',
     {10: (1.985, 0.185, 1.335, 0), 11: (-1.985, -0.695, -1.435, 0), 13: (SPIN, 0.25, 0.0125, 0.36)})
 
-# ---- soft glow of a lamp (uv2 = hue, size). Normal (1, 0, 0): a blinder, that flashes on 4 beats every 16 bars
+# ---- soft glow of a lamp (uv2 = hue, size). Normal (1, 0, 0): a blinder, that flashes on every beat (NightClub.py shows it at the drops)
 SHADERS['ncgl'] = effect('''
 	mov r4, v0
 	mov r7.x, v3.y
 ''' + BILL + OUT + CORNERUV + hue('v3.x') + PULSE + '''
 	mul r9.xyz, r9, r10.x
 	mul r9.xyz, r9, v1.y
-	mov r0, c8.x
-	mul r0.x, r0.x, c10.x
-	frc r0.xy, r0.x
-	slt r3.x, r0.x, c10.y
 	mov r1, c8.x
 	mul r1.x, r1.x, c22.y
 	frc r1.xy, r1.x
 	add r1.x, c9.y, -r1.x
 	mul r1.x, r1.x, r1.x
-	mad r3.x, r3.x, r1.x, c10.z
-	mul r3.x, r3.x, v1.x
+	mul r3.x, r1.x, v1.x
 	mad oD0, c11, r3.x, r9
-''', {10: (BPS / 64, 4 / 64, 0.07, 0), 11: (1.0, .90, .74, 0)})
+''', {11: (1.0, .90, .74, 0)})
 
 # ---- lit sign or strip: plain texture, colour by uv2.x, pulse with the beat; uv2.y = brightness
 SHADERS['ncne'] = effect('\tmov oT0, v2\n\tm4x4 oPos, v0, c0\n' + hue('v3.x', step=False) + PULSE + '''
