@@ -1075,6 +1075,7 @@
 	<_nc_front sShadow="none" bBlockLineOfSight="false" bStone="false" bMinimalFrame="false" fResistance="60"/>
 	<_nc_rig sShadow="none" bBlockLineOfSight="false" bStone="false" bMinimalFrame="false" fResistance="60"/>
 	<_nc_screens sShadow="none" bBlockLineOfSight="false" bStone="false" bMinimalFrame="false" fResistance="60"/>
+	<_nc_floor sShadow="none" bBlockLineOfSight="false" bStone="false" bMinimalFrame="false" fResistance="60"/>
 	<_nc_moving sShadow="none" bBlockLineOfSight="false" bStone="false" bMinimalFrame="false" fResistance="60"/>
 	<_nc_ball sShadow="none" bBlockLineOfSight="false" bStone="false" bMinimalFrame="false" fResistance="60"/>
 	<_nc_neon sShadow="none" bBlockLineOfSight="false" bStone="false" bMinimalFrame="false" fResistance="60"/>
@@ -1082,11 +1083,35 @@
 	<_nc_roof sShadow="none" bBlockLineOfSight="false" bStone="false" bMinimalFrame="false" fResistance="60"/>
 	<_nc_night sShadow="none" bBlockLineOfSight="false" bStone="false" bMinimalFrame="false" fResistance="60"/>
 	<_nc_box sShadow="none" bBlockLineOfSight="false" bStone="false" bMinimalFrame="false" fResistance="60"/>
-	<_nc_beam sShadow="none" bBlockLineOfSight="false" bStone="false" bMinimalFrame="false" fResistance="60"/>
-	<_nc_spot sShadow="none" bBlockLineOfSight="false" bStone="false" bMinimalFrame="false" fResistance="60"/>
-	<_nc_glow sShadow="none" bBlockLineOfSight="false" bStone="false" bMinimalFrame="false" fResistance="60"/>
-	<_nc_laser sShadow="none" bBlockLineOfSight="false" bStone="false" bMinimalFrame="false" fResistance="60"/>
-	<_nc_blinder sShadow="none" bBlockLineOfSight="false" bStone="false" bMinimalFrame="false" fResistance="60"/>
+	<_nc_beam_f sShadow="none" bBlockLineOfSight="false" bStone="false" bMinimalFrame="false" fResistance="60"/>
+	<_nc_spot_f sShadow="none" bBlockLineOfSight="false" bStone="false" bMinimalFrame="false" fResistance="60"/>
+	<_nc_glow_f sShadow="none" bBlockLineOfSight="false" bStone="false" bMinimalFrame="false" fResistance="60"/>
+	<_nc_beam_l sShadow="none" bBlockLineOfSight="false" bStone="false" bMinimalFrame="false" fResistance="60"/>
+	<_nc_spot_l sShadow="none" bBlockLineOfSight="false" bStone="false" bMinimalFrame="false" fResistance="60"/>
+	<_nc_glow_l sShadow="none" bBlockLineOfSight="false" bStone="false" bMinimalFrame="false" fResistance="60"/>
+	<_nc_beam_r sShadow="none" bBlockLineOfSight="false" bStone="false" bMinimalFrame="false" fResistance="60"/>
+	<_nc_spot_r sShadow="none" bBlockLineOfSight="false" bStone="false" bMinimalFrame="false" fResistance="60"/>
+	<_nc_glow_r sShadow="none" bBlockLineOfSight="false" bStone="false" bMinimalFrame="false" fResistance="60"/>
+	<_nc_beam_k sShadow="none" bBlockLineOfSight="false" bStone="false" bMinimalFrame="false" fResistance="60"/>
+	<_nc_spot_k sShadow="none" bBlockLineOfSight="false" bStone="false" bMinimalFrame="false" fResistance="60"/>
+	<_nc_glow_k sShadow="none" bBlockLineOfSight="false" bStone="false" bMinimalFrame="false" fResistance="60"/>
+	<_nc_beam_i sShadow="none" bBlockLineOfSight="false" bStone="false" bMinimalFrame="false" fResistance="60"/>
+	<_nc_spot_i sShadow="none" bBlockLineOfSight="false" bStone="false" bMinimalFrame="false" fResistance="60"/>
+	<_nc_glow_i sShadow="none" bBlockLineOfSight="false" bStone="false" bMinimalFrame="false" fResistance="60"/>
+	<_nc_beam_j sShadow="none" bBlockLineOfSight="false" bStone="false" bMinimalFrame="false" fResistance="60"/>
+	<_nc_spot_j sShadow="none" bBlockLineOfSight="false" bStone="false" bMinimalFrame="false" fResistance="60"/>
+	<_nc_glow_j sShadow="none" bBlockLineOfSight="false" bStone="false" bMinimalFrame="false" fResistance="60"/>
+	<_nc_laser_u sShadow="none" bBlockLineOfSight="false" bStone="false" bMinimalFrame="false" fResistance="60"/>
+	<_nc_laser_v sShadow="none" bBlockLineOfSight="false" bStone="false" bMinimalFrame="false" fResistance="60"/>
+	<_nc_blinder_l0 sShadow="none" bBlockLineOfSight="false" bStone="false" bMinimalFrame="false" fResistance="60"/>
+	<_nc_blinder_l1 sShadow="none" bBlockLineOfSight="false" bStone="false" bMinimalFrame="false" fResistance="60"/>
+	<_nc_blinder_l2 sShadow="none" bBlockLineOfSight="false" bStone="false" bMinimalFrame="false" fResistance="60"/>
+	<_nc_blinder_r0 sShadow="none" bBlockLineOfSight="false" bStone="false" bMinimalFrame="false" fResistance="60"/>
+	<_nc_blinder_r1 sShadow="none" bBlockLineOfSight="false" bStone="false" bMinimalFrame="false" fResistance="60"/>
+	<_nc_blinder_r2 sShadow="none" bBlockLineOfSight="false" bStone="false" bMinimalFrame="false" fResistance="60"/>
+	<_nc_blinder_t0 sShadow="none" bBlockLineOfSight="false" bStone="false" bMinimalFrame="false" fResistance="60"/>
+	<_nc_blinder_t1 sShadow="none" bBlockLineOfSight="false" bStone="false" bMinimalFrame="false" fResistance="60"/>
+	<_nc_blinder_t2 sShadow="none" bBlockLineOfSight="false" bStone="false" bMinimalFrame="false" fResistance="60"/>
 	<_nc_dots sShadow="none" bBlockLineOfSight="false" bStone="false" bMinimalFrame="false" fResistance="60"/>
 	<_nc_b_beam sShadow="none" bBlockLineOfSight="false" bStone="false" bMinimalFrame="false" fResistance="60"/>
 	<_nc_b_spot sShadow="none" bBlockLineOfSight="false" bStone="false" bMinimalFrame="false" fResistance="60"/>
@@ -1103,4 +1128,6 @@
 	<_nc_r_flame sShadow="none" bBlockLineOfSight="false" bStone="false" bMinimalFrame="false" fResistance="60"/>
 	<_nc_confetti sShadow="none" bBlockLineOfSight="false" bStone="false" bMinimalFrame="false" fResistance="60"/>
 	<_nc_fireworks sShadow="none" bBlockLineOfSight="false" bStone="false" bMinimalFrame="false" fResistance="60"/>
+	<_nc_shell_l sShadow="none" bBlockLineOfSight="false" bStone="false" bMinimalFrame="false" fResistance="60"/>
+	<_nc_front_l sShadow="none" bBlockLineOfSight="false" bStone="false" bMinimalFrame="false" fResistance="60"/>
 </XML>

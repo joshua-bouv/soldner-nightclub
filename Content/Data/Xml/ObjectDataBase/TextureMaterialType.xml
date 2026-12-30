@@ -1077,8 +1077,6 @@
 	<_nc_NOMIP_move iType="11"/>
 	<_nc_NOMIP_speaker iType="11"/>
 	<_nc_NOMIP_wallny iType="11"/>
-	<_nc_NOMIP_wall iType="11"/>
-	<_nc_NOMIP_load iType="11"/>
 	<_nc_ball iType="11"/>
 	<_nc_bar iType="11"/>
 	<_nc_beam iType="11"/>

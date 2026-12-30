@@ -41,6 +41,10 @@ asm
 	mad r3.x, r5.z, r0.x, r3.x
 	mad r3.z, r5.z, -r0.y, r3.z
 	mov r3.y, r5.y
+	rcp r9.x, c4.x
+	rcp r9.y, c5.y
+	rcp r9.z, c6.z
+	mul r4.xyz, r4, r9
 	m4x4 oPos, r4, c0
 	mov oT0, v2
 	dp3 r6.x, r3, c11
@@ -114,6 +118,7 @@ technique t0
 		VertexShaderConstant[20] = { 0.0, 0.3333333, 0.6666667, 0.0 };
 		VertexShaderConstant[21] = { 6.0, 1.0, 0.0, 0.27 };
 		VertexShaderConstant[22] = { 0.583333, 2.333333, 0.65, 0.0 };
+		VertexShaderConstant[30] = { 1.1111111, 0.1458333, 21.3333333, 0.27 };
 		VertexShaderConstant[10] = { 0.0500000, 0.2500000, 0.0000000, 0.0000000 };
 		VertexShaderConstant[11] = { 0.6000000, 0.2000000, 0.7750000, 0.0000000 };
 		VertexShaderConstant[13] = { -0.8000000, 0.3500000, 0.4870000, 0.0000000 };

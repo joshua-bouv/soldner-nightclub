@@ -1,5 +1,6 @@
 """The club's geometry: every mesh as a list of Parts. Metres; origin = middle of the main hall at floor level,
 x east, y up, z south. The stage is at the north end (-z); foyer, first floor and roof terrace are south of the hall."""
+import os
 import math, random, sys
 from lib import Part
 W, D, H = 20.0, 14.0, 9.0            # inner half width, half depth, height
@@ -488,6 +489,7 @@ CO2 = [(-10.6, 1.3, -8.4), (10.6, 1.3, -8.4)]
 WALLPIC = 'nc_NOMIP_wallny.dds' if NEWYEAR else 'nc_NOMIP_wall.dds'
 BEND = .025                                                 # the LED blades hang in a curve: z = BEND * x * x (ncmv does the same)
 BLINDERS = [(x, 8.55, BLADEZ + BEND * x * x + .42) for x in (-6.4, -3.8, -1.25, 1.25, 3.8, 6.4)]     # on the front of the stage's truss
+BLINDERS += [(s * 7.45, y, -6.45) for s in (-1, 1) for y in (3.0, 4.7, 6.4)]        # and of its towers
 # loudspeakers: middle x, bottom y, front z, width, height, depth, cones side by side, tilt in degrees
 SPEAKERS = {'hall': [], 'front': []}
 for _s in (-1, 1):
@@ -604,6 +606,49 @@ def shell():
     return parts + [conc] + glow
 
 
+# the street front: upright fins with a tube of light on their edges; between them the bars of an equaliser, over the door the sign on a black board
+MARQUEE = [q for q in dense(FACADE, .4) if abs(q[0]) < 9.2]
+FINS = [(s * (5.45 + 1.55 * k), (.9, 4.3) if k < 3 else (.75 + .4 * math.cos((k - 3) * 1.25), L2 + 1.6 + .9 * math.cos((k - 3) * 1.25))) for s in (-1, 1) for k in range(10)]
+
+
+def facade(dark):
+    for x, (d, h) in FINS:
+        z = on(FACADE, x)
+        dark.box((x - .1, 0, z - .15), (x + .1, h, z + d), 1.5, (2, 2), 'xXYZ')
+        solid((x - .1, -.2, z - .15), (x + .1, h, z + d))
+        n = max(2, int(h / 1.2)); f = abs(x) / 9.0
+        for k in range(n):
+            y0, y1 = h * k / n, h * (k + 1) / n
+            t = [(f + .035 * y, 1.0) for y in (y0, y0, y1, y1)]; e = z + d + .015
+            tubes_front.quad([(x - .13, y0, e), (x + .13, y0, e), (x + .13, y1, e), (x - .13, y1, e)], ((0, 0), (0, 1), (1, 1), (1, 0)), t)
+            for s in (-1, 1):                                       # seen from the side as well
+                q = [(x + s * .115, y0, e - .26), (x + s * .115, y0, e), (x + s * .115, y1, e), (x + s * .115, y1, e - .26)]
+                tubes_front.quad(q if s < 0 else [q[1], q[0], q[3], q[2]], ((0, 0), (0, 1), (1, 1), (1, 0)), t)
+    # the board and its frame
+    sweep(dark, MARQUEE, 0, .5, 4.75, 9.98); block(MARQUEE, 0, .5, 4.75, 9.98, 8)
+    top = [q for q in MARQUEE if abs(q[0]) < 6.5]
+    if NEWYEAR: sweep(dark, top, 0, .5, 9.98, 11.62); block(top, 0, .5, 9.98, 11.62, 6)
+    for y, h0 in ((4.87, .0), (9.86, .5)): ribbon(tubes_front, MARQUEE, y, .1, h0, h0 + 1, 1.0, .53)
+    if NEWYEAR: ribbon(tubes_front, top, 11.52, .09, .75, 1.75, 1.0, .53)
+    for x, h0 in ((MARQUEE[0][0] + .1, .0), (MARQUEE[-1][0] - .1, 1.0)):
+        z = on(FACADE, x, .5) + .03
+        tubes_front.quad([(x - .1, 4.8, z), (x + .1, 4.8, z), (x + .1, 9.93, z), (x - .1, 9.93, z)], ((0, 0), (0, 1), (1, 1), (1, 0)), [(h0, 1), (h0, 1), (h0 + .5, 1), (h0 + .5, 1)])
+    # lines of light along the carpet, running to the door
+    for s in (-1, 1):
+        ribbon(tubes_front, [(s * 2.3, FRONT + .2 + .55 * k) for k in range(17)], -.075, -.09, 0, 3.0, 1.0, 0)
+        x, z = s * 4.5 * math.sin(math.radians(45)), FRONT + 4.5 * math.cos(math.radians(45))
+        for k in range(5): ribbon(tubes_front, arc(x, z, .12, 360, 0, 12), .5 + .7 * k, .07, .2 * k, .2 * k + .4, 1.0)
+    ribbon(tubes_front, arc(0, FRONT + 9, 2.3, 270, 90, 20), -.075, -.09, 3.0, 4.0, 1.0, 0)
+    # rings round the door
+    for k in range(3):
+        r = TR + .12 + .26 * k; q = math.acos(max(-1, -TY / r)); n = 40
+        a = [-q + 2 * q * i / n for i in range(n + 1)]
+        for i in range(n):
+            P = lambda t, e: ((r + e) * math.sin(t), TY + (r + e) * math.cos(t), FRONT + .03)
+            h0, h1 = [.18 * k + abs(2 * j / n - 1) for j in (i, i + 1)]
+            tubes_front.quad([P(a[i], -.07), P(a[i + 1], -.07), P(a[i + 1], .07), P(a[i], .07)], ((0, 0), (0, 0), (0, 1), (0, 1)), [(h0, 1), (h1, 1), (h1, 1), (h0, 1)])
+
+
 def front():
     """Street front, foyer, tunnel, first floor, roof terrace."""
     wall_ = Part('nc_panel.tga', name='wall', diffuse=DIM)
@@ -619,9 +664,9 @@ def front():
     i, j = [min(range(len(FACADE)), key=lambda k: abs(FACADE[k][0] - x)) for x in (-2.4, 2.4)]
     west, east = FACADE[:i] + [(-2.4, FRONT)], [(2.4, FRONT)] + FACADE[j + 1:]
     for p in (west, east):
-        wall(conc, p, 0, top, 1.3); block(p, -.5, 0, 0, top, 10)
-    plane(conc, 'z', FRONT, -2.4, 2.4, 0, top, 1, (door,), 1.2)
-    round_door(conc, FRONT, 1, door)
+        wall(wall_, p, 0, top, 1.0); block(p, -.5, 0, 0, top, 10)
+    plane(wall_, 'z', FRONT, -2.4, 2.4, 0, top, 1, (door,), 1.0)
+    round_door(wall_, FRONT, 1, door)
     solid((-2.4, 3.6, FRONT - .5), (2.4, top, FRONT))
     plane(conc, 'x', X, z0, z1, 0, L2, 1, step=2)
     plane(conc, 'x', -X, z0, z1, 0, L2, -1, step=2)
@@ -652,8 +697,7 @@ def front():
     plane(sofa, 'y', -.09, -2.1, 2.1, FRONT, FRONT + 9, 1, step=.7, tile=1.2)
     p = arc(0, FRONT + 9, 2.1, 270, 90, 16); flat(sofa, p, [(x, FRONT + 9) for x, _ in p], -.09, 1, .7, 1.2)
     plane(sofa, 'y', .025, -1.2, 1.2, 28.5, FRONT, 1, step=.7, tile=1.2)
-    for y, h in ((4.6, .55), (top - .15, .1)):
-        ribbon(tubes_front, FACADE, y, .16, h, h + .5)
+    facade(dark)
     # ---- foyer
     fx0 = -12.0
     ceil = 4.4
@@ -788,7 +832,7 @@ def front():
         + lay(((fx0, 0, 28.5), (W, L1, ZF)), (.78, [(-8, 3.6, 34, 9, .55), (8, 3.6, 31, 9, .5), (16, 3, 38, 8, .4)]), (.05, [(0, 3.5, 36, 9, .5), (14, 3.6, 32, 8, .4)])) \
         + lay(((lx, L1, z0), (W, L2, ZF)), (.62, [(15, L1 + 3.8, 18, 9, .5), (15, L1 + 3.8, 36, 9, .5)]), (.9, [(14, L1 + 3.8, 27.5, 8, .55)])) \
         + lay(((x0, L1, b0), (x1, ch, b1)), (.55, [(bx - 7, by + 4, bz - 5, 9, .5), (bx + 7, by + 4, bz + 5, 9, .5)]), (.95, [(bx + 7, by + 4, bz - 6, 9, .5), (bx - 7, by + 4, bz + 6, 9, .5), (bx, by + 3, bz - 6, 7, .4)])) \
-        + glowing([conc], [(.75, [(s * x, .5, on(FACADE, x) + 1.2, 8, .9) for s in (-1, 1) for x in (7, 12.5, 18)])], ((-X, 0, z1 - .1), (X, top, FRONT + .1)))
+        + glowing([conc, wall_], [(.75, [(s * x, .5, on(FACADE, x) + 1.2, 8, .9) for s in (-1, 1) for x in (7, 12.5, 18)])], ((-X, 0, z1 - .1), (X, top, FRONT + .1)))
 
 
 FAIRY = [(-12, 20), (12, 20), (-12, 38.5), (12, 38.5)]
@@ -874,8 +918,10 @@ def screens():
     eq = Part('nc_NOMIP_eq.dds', 'ncsc', True, 'eq')
     for k, (x, z) in enumerate(PILLARS):
         for q in range(4): picture(eq, arc(x, z, .5, 45 + 90 * (q + 1), 45 + 90 * q, 6), 1.0, 7.2, (k / 8.0, .5), .012)
-    for k, x in enumerate((-18.6, -15.8, -13.0, 13.0, 15.8, 18.6)):       # street front
-        picture(eq, [(x - .8, on(FACADE, x - .8)), (x + .8, on(FACADE, x + .8))], .4, 10.6, (k * .15, .5), .05)
+    for k, (a, b) in enumerate(zip(FINS, FINS[1:])):                      # street front
+        if k == 9: continue                                         # the door
+        x = (a[0] + b[0]) / 2
+        picture(eq, [(x - .62, on(FACADE, x - .62)), (x + .62, on(FACADE, x + .62))], .25, 4.3 if abs(x) < 9.5 else 10.9, (k * .37 % 1, .5), .05)
     panel(eq, bx - 5.6, bx - 4.6, by + .1, by + 4.2, BARROOM[2] + .06, (.2, .5))
     panel(eq, bx + 4.6, bx + 5.6, by + .1, by + 4.2, BARROOM[2] + .06, (.6, .5))
     picture(eq, HALLBAR, .1, 1.0, (.4, .4), .02)
@@ -894,7 +940,7 @@ def screens():
 
 def speed(part, v):
     """of its pictures; 1 = the sheet takes 8 beats"""
-    part.n = [(v, 0, 0)] * len(part.v)
+    part.n = [(v, math.sqrt(1 - v * v), 0)] * len(part.v)            # one long
 
 
 def moving():
@@ -925,11 +971,21 @@ BARHEADS = [(6.2 * math.sin(TAU * (i + .5) / 16), 3.9, .5 - 6.2 * math.cos(TAU *
 ROOFHEADS = [(-4.8 + 1.92 * i, 5.3, -13.2, i, 0) for i in range(6)]
 
 
-def moving_heads(pre, heads, room, length=1.0):
+FEED = os.environ.get('NCFEED', '1') == '1'         # the script sends the lamps their level and their hits (shaders.py)
+
+
+def unit(x, y):
+    """two numbers in a normal, one long"""
+    return (x, y, math.sqrt(1 - x * x - y * y))
+
+
+def moving_heads(pre, heads, room, length=1.0, group=''):
     """beams, their spots on the floor and the glow of the lamps"""
-    beam = Part('nc_beam.tga', 'ncbm', True, pre + 'beam', bound=room)
-    spot = Part('nc_spot.tga', 'ncsp', True, pre + 'spot', bound=room)
-    glow = Part('nc_glow.tga', 'ncgl', True, pre + 'glow', bound=room)
+    beam = Part('nc_beam.tga', 'ncbm', True, pre + 'beam' + group, bound=room)
+    spot = Part('nc_spot.tga', 'ncsp', True, pre + 'spot' + group, bound=room)
+    glow = Part('nc_glow.tga', 'ncgl', True, pre + 'glow' + group, bound=room)
+    seen, ring = {}, {}
+    for h in heads: ring[h[4]] = ring.get(h[4], 0) + 1
     for x, y, z, i, r in heads:
         ph, hu = (i if r != 1 else 7 - i) / 8.0 * .5 + r * .33, r * .33 + (i % 2) * .5
         o = len(beam.v)
@@ -940,11 +996,17 @@ def moving_heads(pre, heads, room, length=1.0):
         beam.f += [(o, o + 1, o + 2), (o, o + 2, o + 3)]
         spot.sprite((x, y, z), (ph, hu))
         glow.sprite((x, y - .05, z), (hu, .055))
+        if FEED:                            # two groups, a colour each: the kick's and the snare's. The first ones burn from the calm parts on
+            g = i % 2; k = seen[g] = seen.get(g, -1) + 1
+            place = .04 + g * .1 + .66 * (k * 5 % 12) / 12
+            if group: g = group[1] in 'lrj'                        # a group: one colour, y below 0: all its lamps together
+            beam.t2[-4:] = spot.t2[-4:] = [(ph, g * .5)] * 4; glow.t2[-4:] = [(g * .5, .055)] * 4
+            beam.n[-4:] = spot.n[-4:] = glow.n[-4:] = [unit(.02, -.2) if group else unit(.7 * place, .7 * i / ring[r])] * 4
     return beam, spot, glow
 
 
-def lasers(pre, sources, room, length=1.0):
-    laser = Part('nc_laser.tga', 'nclz', True, pre + 'laser', bound=room)
+def lasers(pre, sources, room, length=1.0, group=''):
+    laser = Part('nc_laser.tga', 'nclz', True, pre + 'laser' + group, bound=room)
     for x, y, z, ph, hu in sources:
         for s in range(12):
             a, b = -1 + s / 6.0, -1 + (s + 1) / 6.0
@@ -962,13 +1024,29 @@ ROOFBOX = [(-20.5, 0, -14), (20.5, 7, 12.5)]
 
 
 def lights():
-    out = list(moving_heads('', HEADS, HALL))
-    out.append(lasers('', [(x, 6.0 if k in (0, 3) else 3.4, on(LEDWALL, x) + .3, k * .25, .33 if k in (0, 3) else .83) for k, x in enumerate((-8.6, -3.0, 3.0, 8.6))], HALL))
+    def side(h):                                             # the group of a head (score.py)
+        x, i, r = h[0], h[3], h[4]
+        return 'ij'[i % 2] if r else 'f' if min(i, 16 - i) < 3 else 'k' if min(i, 16 - i) > 5 else 'lr'[x > 0]
+    out = [p for g in 'flrkij' for p in moving_heads('', [h for h in HEADS if side(h) == g], HALL, group='_' + g)] if FEED else list(moving_heads('', HEADS, HALL))
+    fans = [(x, 6.0 if k in (0, 3) else 3.4, on(LEDWALL, x) + .3, k * .25, .33 if k in (0, 3) else .83) for k, x in enumerate((-8.6, -3.0, 3.0, 8.6))]
+    out += [lasers('', fans[::3], HALL, group='_u'), lasers('', fans[1:3], HALL, group='_v')] if FEED else [lasers('', fans, HALL)]
+    if FEED:                                                 # every blinder on its own; of the truss the two that mirror each other
+        for name, spots in [('lr'[s] + str(k), [BLINDERS[6 + 3 * s + k]]) for s in (0, 1) for k in range(3)] + [('t%d' % k, [BLINDERS[k], BLINDERS[5 - k]]) for k in range(3)]:
+            lamp = Part('nc_glow.tga', 'ncgl', True, 'blinder_' + name, bound=HALL)
+            for x, y, z in spots:
+                for s in (-.21, .21):
+                    for size in (.03, .27): lamp.sprite((x + s, y, z + .03), (0, size)); lamp.n[-4:] = [(0, 0, -1)] * 4
+            out.append(lamp)
     blind = Part('nc_glow.tga', 'ncgl', True, 'blinder', bound=HALL)
-    for x, y, z in BLINDERS:
+    for k, (x, y, z) in enumerate(BLINDERS):                 # every other one half a beat later
         for s in (-.21, .21):
-            for size in (.022, .20): blind.sprite((x + s, y, z + .03), (0, size)); blind.n[-4:] = [(1, 0, 0)] * 4
-    out.append(blind)
+            for size in (.03, .27): blind.sprite((x + s, y, z + .03), (0, size)); blind.n[-4:] = [(0, 0, -1) if FEED else (1, 0, k % 2 * .5)] * 4
+    if not FEED: out.append(blind)
+    rush = Part('nc_glow.tga', 'ncgl', True, 'rush', bound=HALL)     # the same lamps in turn, a quarter of a beat apart
+    for k, (x, y, z) in enumerate(BLINDERS):
+        for s in (-.21, .21):
+            for size in (.03, .27): rush.sprite((x + s, y, z + .03), ((0, .5, .25, .75)[k % 4] if FEED else 0, size)); rush.n[-4:] = [(0, -1, 0) if FEED else (1, 0, (0, .5, .25, .75)[k % 4])] * 4
+    if not FEED: out.append(rush)
     dots = Part('nc_dot.tga', 'ncmb', True, 'dots', bound=HALL)
     n = 260
     for k in range(n):
@@ -985,6 +1063,13 @@ def lights():
         for k in range(1, 12):
             x, y, z = fairy(a, b, k / 12)
             roof[2].sprite((x, y - L2 - .04, z - ROOF0[2]), (.13 * k % 1, .016))
+            if FEED: roof[2].n[-4:] = [unit(-.7, 0)] * 4
+    for k, x in enumerate((-19.4, -11.8, 11.8, 19.4)):       # searchlights in front of the roof, up into the sky
+        p = roof[0]; o = len(p.v)
+        p.v += [(x, 1.3, on(FACADE, x) - ROOF0[2])] * 4; p.n += [unit(-.7, 0)] * 4
+        p.t += [(-1, 0), (1, 0), (1, -4), (-1, -4)]; p.t2 += [(k * .29, k % 2 * .5)] * 4
+        p.f += [(o, o + 1, o + 2), (o, o + 2, o + 3)]
+    roof[0].anchor([(-35, 45, 40), (35, 0, -10)])
     for p in small + roof:                      # more than 32 triangles, or the CPU moves them (see moving)
         while len(p.f) <= 34: p.anchor(ROOFBOX if p in roof else BARBOX)
     return out + small + roof
@@ -1032,8 +1117,8 @@ def signs():
             P = lambda q, y: (a[0] + (b[0] - a[0]) * q, y, bend(a[0] + (b[0] - a[0]) * q) if bend else a[1] + (b[1] - a[1]) * q)
             p.quad([P(s, y0), P(t, y0), P(t, y1), P(s, y1)], ((s, 1), (t, 1), (t, 0), (s, 0)), [(hue + .25 * s, br), (hue + .25 * t, br), (hue + .25 * t, br), (hue + .25 * s, br)])
         out.append(p)
-    sign('nc_sign.tga', (-9, 0), (9, 0), 5.2, 9.7, .9, 1.0, lambda x: on(FACADE, x) + .06)
-    if NEWYEAR: sign('nc_sgny.tga', (-6, 0), (6, 0), 10.05, 11.2, .1, 1.0, lambda x: on(FACADE, x) + .06)
+    sign('nc_sign.tga', (-8.9, 0), (8.9, 0), 5.12, 9.57, .9, 1.0, lambda x: on(FACADE, x, .5) + .05)
+    if NEWYEAR: sign('nc_sgny.tga', (-6, 0), (6, 0), 10.1, 11.4, .1, 1.0, lambda x: on(FACADE, x, .5) + .05)
     sign('nc_sgmain.tga', (-2.3, 28.56), (2.3, 28.56), 3.6, 4.25, .55)
     sign('nc_sgup.tga', (19.9, 33.6), (19.9, 39.6), 3.2, 4.3, .8)
     sign('nc_sgtick.tga', (-11.95, 36.5), (-11.95, 32.0), 2.4, 3.6, .1)
@@ -1145,7 +1230,7 @@ def guests():
     return out
 
 
-MESHES = {'nc_shell': shell, 'nc_front': front, 'nc_rig': rig, 'nc_screens': screens, 'nc_moving': moving, 'nc_ball': ball,
+MESHES = {'nc_shell': shell, 'nc_front': front, 'nc_rig': rig, 'nc_screens': lambda: [p for p in screens() if p.name not in ('floor', 'speakers')], 'nc_floor': lambda: [p for p in screens() if p.name in ('floor', 'speakers')], 'nc_moving': moving, 'nc_ball': ball,
           'nc_neon': neon, 'nc_signs': signs, 'nc_roof': signs_roof, 'nc_night': night}
 
 
@@ -1163,3 +1248,21 @@ for _p in lights() + machines():
 PLACES = {'nc_moving': (0, 0, BLADEZ), 'nc_ball': BALL}
 PLACES.update({k: BAR0 for k in MESHES if k.startswith('nc_b_')})
 PLACES.update({k: ROOF0 for k in MESHES if k.startswith('nc_r_')})
+if FEED:
+    # what the script feeds is in meshes of its own
+    for _n in ('nc_shell', 'nc_front'):
+        def _split(make=MESHES[_n], cache={}):
+            if not cache: cache[0] = make()
+            return cache[0]
+        MESHES[_n], MESHES[_n + '_l'] = (lambda f=_split: [p for p in f() if not p.shader]), (lambda f=_split: [p for p in f() if p.shader])
+
+
+def padded(parts):
+    """more than 32 triangles in every part"""
+    for p in parts:
+        while p.shader and len(p.f) <= 34: p.anchor([p.v[0]])
+    return parts
+
+
+# what an object is fed: 1 level and hits, 2 the blinders' hits, 3 its own times (the machines), 4 a constant (the fireworks), 6 the screens, 7 a group of lamps: its own level and hits
+KIND = {**{'nc_blinder_' + k: 2 for k in ('l0', 'l1', 'l2', 'r0', 'r1', 'r2', 't0', 't1', 't2')}, **{'nc_%s_%s' % (p, g): 7 for p in ('beam', 'spot', 'glow') for g in 'flrkij'}, 'nc_laser_u': 7, 'nc_laser_v': 7, 'nc_flame': 3, 'nc_co2': 3, 'nc_spark': 3, 'nc_confetti': 3, 'nc_r_flame': 3, 'nc_fireworks': 4, 'nc_screens': 6, 'nc_moving': 6}

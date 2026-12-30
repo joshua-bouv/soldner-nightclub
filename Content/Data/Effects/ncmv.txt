@@ -65,8 +65,34 @@ asm
 	mad r4.z, r5.y, c13.w, r6.z
 	mad r4.y, r0.y, c13.y, r4.y
 	mov r4.w, c9.y
+	rcp r9.x, c4.x
+	rcp r9.y, c5.y
+	rcp r9.z, c6.z
+	mul r4.xyz, r4, r9
 	m4x4 oPos, r4, c0
-	mov oD0, c13.z
+	mov r11.x, c4.x
+	add r11.x, r11.x, -c9.y
+	frc r10.xy, r11.x
+	add r11.z, r11.x, -r10.x
+	mul r11.x, r10.x, c30.x
+	mov r10.x, c8.x
+	mul r10.x, r10.x, c30.y
+	mov r9.x, c5.y
+	mov r9.y, c6.z
+	add r10.xy, r10.x, -r9
+	frc r10.xy, r10.xy
+	add r10.z, r10.y, -r10.x
+	mov r9.x, c21.z
+	add r9.x, r9.x, r9.x
+	mad r10.x, r10.z, r9.x, r10.x
+	mul r10.x, r10.x, c30.z
+	add r10.x, c9.y, -r10.x
+	max r10.x, r10.x, c21.z
+	mul r11.y, r10.x, r10.x
+	add r10.x, r11.x, c29.x
+	mad r10.y, r11.y, c29.z, c29.y
+	mul r10.x, r10.x, r10.y
+	mul oD0, r10.x, c13.z
 };
 
 PixelShader PS =
@@ -105,9 +131,11 @@ technique t0
 		VertexShaderConstant[20] = { 0.0, 0.3333333, 0.6666667, 0.0 };
 		VertexShaderConstant[21] = { 6.0, 1.0, 0.0, 0.27 };
 		VertexShaderConstant[22] = { 0.583333, 2.333333, 0.65, 0.0 };
+		VertexShaderConstant[30] = { 1.1111111, 0.1458333, 21.3333333, 0.27 };
 		VertexShaderConstant[10] = { 0.0729167, 256.0000000, 0.0625000, 0.0312500 };
 		VertexShaderConstant[11] = { 0.0364583, 0.0729167, 0.2500000, 0.0790000 };
 		VertexShaderConstant[13] = { 0.5000000, 0.0550000, 0.6200000, 0.2500000 };
+		VertexShaderConstant[29] = { 0.0000000, 0.8200000, 0.2200000, 5.0000000 };
 		VertexShader = <VS>;
 		PixelShader = <PS>;
 	}

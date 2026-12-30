@@ -1,0 +1,803 @@
+<XML
+	sInfoWindow="cmmd_info"
+	sWindowOverWrite="cmmd.button.action"
+
+	sTeamList="cmmd.playerlist"
+	
+	sGameAreaWindow="cmmd.gamearea"
+	sTeamMemberDlg="cmmd.teamview"
+	sTeamMinTopWindow="hud_UpperRight"
+	sTeamMaxBottomWindow="hud_LowerRight"
+	sStartSound="commandermode_init"
+	>
+	<SquadEquipWindow sOVL="OVL_SquadEquip" 
+		sRoot="SquadEquip.top" 
+		sWindowNamePrefix="SquadEquip.team" 
+		sTerminalWindowName="terminallist"
+		sSoldierNameWindow="SquadEquip.Soldiername"
+		sExitButton="SquadEquip.Exit"
+		/>
+
+	<ROPlyMap
+		sRanges="10.0 20.0 40.0 80.0 160.0 320.0 640.0"
+		fScrollSpeed="0.001"
+		fMaxMoveRange="200.0"
+		fEdgeScrollSpeed="10.0"
+		bWeatherEffects="false"
+		bParticles="true"
+		bGrid="true"
+		bPlayerList="true"
+		bAllowZoom="true"
+		bCameraFlight="true"
+		bShowTeamMembers="true"
+		bShowVisibleEnemies="true"
+		bShowAllUnits="true"
+		bLiveUpdate="true"
+	/>
+	<ROCmdMap
+		sRanges="10.0 20.0 40.0 80.0 160.0 320.0 640.0"
+		fScrollSpeed="0.001"
+		fMaxMoveRange="200.0"
+		fEdgeScrollSpeed="10.0"
+		bWeatherEffects="false"
+		bParticles="true"
+		bGrid="true"
+		bPlayerList="true"
+		bAllowZoom="true"
+		bCameraFlight="false"
+		bShowTeamMembers="true"
+		bShowVisibleEnemies="true"
+		bShowAllUnits="true"
+		bLiveUpdate="true"
+	/>
+	<Symbols>
+		<Bot
+			iColor="1"
+			sFont="%%00%"
+		/>
+		<Medic
+			iColor="1"
+			sFont="%%04%"
+		/>
+		<Engineer
+			iColor="1"
+			sFont="%%08%"
+		/>
+		<Soldier
+			iColor="1"
+			sFont="%%0C%"
+		/>
+		<Commander
+			iColor="1"
+			sFont="%%10%"
+		/>
+		<Bomberman
+			iColor="1"
+			sFont="%%14%"
+		/>
+		<SniperKit
+			iColor="1"
+			sFont="%%05%"
+		/>
+		<Launcher
+			iColor="1"
+			sFont="%%18%"
+		/>
+		<Scuba
+			iColor="1"
+			sFont="%%01%"
+		/>
+		<NoSoldierType
+			iColor="1"
+			sFont="%%19%"
+		/>
+		<STDead
+			iColor="1"
+			sFont="%%1C%"
+		/>
+		<TargMove
+			iColor="1"
+			sFont="%%09%"
+		/>
+		<TargAttack
+			iColor="1"
+			sFont="%%0D%"
+		/>
+		<TargFight
+			iColor="1"
+			sFont="%%11%"
+		/>
+		<TargEnter
+			iColor="1"
+			sFont="%%15%"
+		/>
+		<NoTargetType
+			iColor="1"
+			sFont="%%19%"
+		/>	
+		<Wheeled
+			iColor="1"
+			sFont="%%06%"
+		/>
+		<WheeledArm
+			iColor="1"
+			sFont="%%0A%"
+		/>
+		<Tank
+			iColor="1"
+			sFont="%%0E%"
+		/>
+		<HeliTransport
+			iColor="1"
+			sFont="%%12%"
+		/>
+		<Helicopter
+			iColor="1"
+			sFont="%%16%"
+		/>
+		<Jet
+			iColor="1"
+			sFont="%%1A%"
+		/>
+		<Rifle
+			iColor="1"
+			sFont="%%03%"
+		/>
+		<Sniper
+			iColor="1"
+			sFont="%%07%"
+		/>
+		<MG
+			iColor="1"
+			sFont="%%0B%"
+		/>
+		<Ship
+			iColor="1"
+			sFont="%%0F%"
+		/>
+		<VAntiGround
+			iColor="1"
+			sFont="%%17%"
+		/>
+		<VAntiAir
+			iColor="1"
+			sFont="%%13%"
+		/>
+		<WSAntiGround
+			iColor="1"
+			sFont="%%1B%"
+		/>
+		<WSAntiAir
+			iColor="1"
+			sFont="%%1E%"
+		/>
+		<WTDead
+			iColor="1"
+			sFont="%%1F%"
+		/>
+		<NoWeaponType
+			iColor="1"
+			sFont="%%02%"
+		/>
+	</Symbols>
+	<SmallSymbols>
+		<Bot
+			iColor="1"
+			sFont="%%00%"
+			sHiliteFont="%%0A%"
+		/>
+		<Medic
+			iColor="1"
+			sFont="%%01%"
+			sHiliteFont="%%0B%"
+		/>
+		<Engineer
+			iColor="1"
+			sFont="%%02%"
+			sHiliteFont="%%0C%"
+		/>
+		<Soldier
+			iColor="1"
+			sFont="%%03%"
+			sHiliteFont="%%0D%"
+		/>
+		<Commander
+			iColor="1"
+			sFont="%%04%"
+			sHiliteFont="%%0E%"
+		/>
+		<Bomberman
+			iColor="1"
+			sFont="%%05%"
+			sHiliteFont="%%0F%"
+		/>
+		<SniperKit
+			iColor="1"
+			sFont="%%06%"
+			sHiliteFont="%%10%"
+		/>
+		<Launcher
+			iColor="1"
+			sFont="%%07%"
+			sHiliteFont="%%11%"
+		/>
+		<Scuba
+			iColor="1"
+			sFont="%%08%"
+			sHiliteFont="%%12%"
+		/>
+	</SmallSymbols>
+	<Visualisation
+		sMarkerName="nc_box">
+		<Grid
+			sInfoWindow="grid_info"
+			sRanges="5.0 10.0 25.0 50.0 100.0 200.0"
+			fLengthMod="1.0"
+			sLengthLabel="meters"
+			sColor="0xff000000"
+			iNumOfCells="20"
+		/>
+		<PlayerList
+			sFont="pal1"
+			sPlayerNameColor="0xffffffff"
+			fHealthScale="0.1"
+			sHealthColor="0xff00ff00"
+			fArmorScale="0.1"
+			SArmorColor="0xffff0000"
+			iTeamListCol0Width = "-152"
+			iTeamListCol1Width = "-78"
+		/>
+	</Visualisation>
+	<DefaultMask
+		bSimObj="true"
+
+		bSoldier="true"
+		bVehicle="true"
+		bJet="true"
+		bHeli="true"
+
+		bGameMain="true"
+
+		bTeam="true"
+
+		bDamaged="true"
+		bUndamaged="true"
+		bTargetManagerWaypoint="true"
+		
+	/>
+	<SelectedMask0
+		bSimObj="true"
+
+		bSoldier="true"
+		bVehicle="true"
+		bHeli="true"
+		bJet="true"
+
+		bGameMain="true"
+
+		bTeam="true"
+
+		bDamaged="true"
+		bUndamaged="true"
+		>
+		<NewMask
+			bPosition="true"
+			bSimObj="true"
+
+			bSoldier="true"
+			bVehicle="true"
+			bJet="true"
+			bHeli="true"
+
+			bEmpty="true"
+			bGameMain="true"
+
+			bNeutral="true"
+			bTeam="true"
+			bHostile="true"
+
+			bDamaged="true"
+			bUndamaged="true"
+		/>
+	</SelectedMask0>
+	<Action0
+		sType="MoveTo"
+		sGroup="cmmd.group.move"
+		iPrio="0"
+		>
+		<DefaultMask
+			iprio="0"
+		>
+			<TargetMask
+				bPosition="true"
+			/>
+			<AllowedMask
+				bSimObj="true"
+
+				bSoldier="true"
+				bVehicle="true"
+				bJet="true"
+				bHeli="true"
+
+				bGameMain="true"
+				bTeam="true"
+
+				bUndamaged="true"
+				bDamaged="true"		
+			/>
+		</DefaultMask>
+		<Mask>
+			<TargetMask
+				bPosition="true"
+			/>
+			<AllowedMask
+				bSimObj="true"
+
+				bSoldier="true"
+				bVehicle="true"
+				bJet="true"
+				bHeli="true"
+
+				bGameMain="true"
+
+				bTeam="true"
+
+				bDamaged="true"
+				bUndamaged="true"
+			/>
+		</Mask>
+	</Action0>
+	<Action1
+		sType="Locked"
+		sGroup="cmmd.group.move"
+		iPrio="1"
+		>
+		<DefaultMask
+			iprio="10"
+		>
+			<TargetMask
+				bSimObj="true"
+
+				bVehicle="true"
+				bJet="true"
+				bHeli="true"
+
+				bIsLocked="true"
+
+				bNeutral="true"
+				bTeam="true"
+
+				bDamaged="true"
+				bUndamaged="true"
+			/>
+			<AllowedMask
+				bSimObj="true"
+
+				bSoldier="true"
+
+				bGameMain="true"
+
+				bTeam="true"
+
+				bDamaged="true"
+				bUndamaged="true"
+			/>
+		</DefaultMask>
+		<Mask>
+			<TargetMask
+				bSimObj="true"
+
+				bVehicle="true"
+				bJet="true"
+				bHeli="true"
+
+				bIsLocked="true"
+
+				bNeutral="true"
+				bTeam="true"
+
+				bDamaged="true"
+				bUndamaged="true"
+			/>
+			<AllowedMask
+				bSimObj="true"
+
+				bSoldier="true"
+
+				bGameMain="true"
+
+				bTeam="true"
+
+				bDamaged="true"
+				bUndamaged="true"
+			/>
+		</Mask>
+	</Action1>
+	<Action2
+		sType="Leave"
+		sGroup="cmmd.group.move"
+		iPrio="2"
+		>
+		<DefaultMask
+			iprio="20"
+		>
+			<TargetMask
+				bSimObj="true"
+
+				bVehicle="true"
+				bJet="true"
+				bHeli="true"
+
+				bFull="true"
+				bEmpty="true"				
+
+				bNeutral="true"
+				bTeam="true"
+
+				bDamaged="true"
+				bUndamaged="true"
+			/>
+			<AllowedMask
+				bSimObj="true"
+
+				bSoldier="true"
+
+				bInsideVehicle="true"
+
+				bTeam="true"
+
+				bDamaged="true"
+				bUndamaged="true"
+			/>
+		</DefaultMask>
+		<Mask>
+			<TargetMask
+				bSimObj="true"
+
+				bVehicle="true"
+				bJet="true"
+				bHeli="true"
+
+				bFull="true"
+				bEmpty="true"				
+
+				bNeutral="true"
+				bTeam="true"
+
+				bDamaged="true"
+				bUndamaged="true"
+			/>
+			<AllowedMask
+				bSimObj="true"
+
+				bSoldier="true"
+
+				bInsideVehicle="true"
+
+				bTeam="true"
+
+				bDamaged="true"
+				bUndamaged="true"
+			/>
+		</Mask>
+	</Action2>
+	<Action3
+		sType="Enter"
+		sGroup="cmmd.group.move"
+		iPrio="3"
+		>
+		<DefaultMask
+			iprio="30"
+		>
+			<TargetMask
+				bSimObj="true"
+
+				bVehicle="true"
+				bJet="true"
+				bHeli="true"
+
+				bEmpty="true"
+
+				bNeutral="true"
+				bTeam="true"
+
+				bDamaged="true"
+				bUndamaged="true"
+			/>
+			<AllowedMask
+				bSimObj="true"
+
+				bSoldier="true"
+
+				bGameMain="true"
+
+				bTeam="true"
+
+				bDamaged="true"
+				bUndamaged="true"
+			/>
+		</DefaultMask>
+		<Mask>
+			<TargetMask
+				bSimObj="true"
+
+				bVehicle="true"
+				bJet="true"
+				bHeli="true"
+
+				bEmpty="true"
+
+				bNeutral="true"
+				bFriendly="true"
+				bTeam="true"
+
+				bDamaged="true"
+				bUndamaged="true"
+			/>
+			<AllowedMask
+				bSimObj="true"
+
+				bSoldier="true"
+
+				bGameMain="true"
+
+				bTeam="true"
+
+				bDamaged="true"
+				bUndamaged="true"
+			/>
+		</Mask>
+	</Action3>
+	<Action4
+		sType="Attack"
+		sGroup="cmmd.group.attack"
+		iPrio="1"
+		>
+		<DefaultMask
+			iprio="40"
+		>
+			<TargetMask
+				bSimObj="true"
+
+				bSoldier="true"
+				bVehicle="true"
+				bJet="true"
+				bHeli="true"
+
+				bEmpty="true"
+				bGameMain="true"
+				bHostile="true"
+				bDamaged="true"
+				bUndamaged="true"
+			/>
+			<AllowedMask
+				bSimObj="true"
+				bSoldier="true"
+				bGameMain="true"
+				bTeam="true"
+				bDamaged="true"
+				bVehicle="true"
+				bJet="true"
+				bHeli="true"
+				bUndamaged="true"
+			/>
+		</DefaultMask>
+		<Mask>
+			<TargetMask
+				bSimObj="true"
+
+				bSoldier="true"
+				bVehicle="true"
+				bJet="true"
+				bHeli="true"
+
+				bGameMain="true"
+				bEmpty="true"
+				bNeutral="true"
+				bFriendly="true"
+				bHostile="true"
+
+				bDamaged="true"
+				bUndamaged="true"
+			/>
+			<AllowedMask
+				bSimObj="true"
+
+				bSoldier="true"
+				bJet="true"
+				bHeli="true"
+				bVehicle="true"
+
+				bGameMain="true"
+
+				bTeam="true"
+
+				bDamaged="true"
+
+				bUndamaged="true"
+			/>
+		</Mask>
+	</Action4>
+	<Action5
+		sType="Guard"
+		sGroup="cmmd.group.help"
+		iPrio="3"
+		>
+		<DefaultMask
+			iprio="80"
+		>
+			<TargetMask
+				bSimObj="true"
+
+				bSoldier="true"
+				bVehicle="true"
+				bJet="true"
+				bHeli="true"
+
+				bTeam="true"
+				bNeutral="true"
+
+				bDamaged="true"
+				bUndamaged="true"
+			/>
+			<AllowedMask
+				bSimObj="true"
+
+				bSoldier="true"
+
+				bTeam="true"
+				bGameMain="true"
+
+				bDamaged="true"
+				bUndamaged="true"
+			/>
+		</DefaultMask>
+		<Mask>
+			<TargetMask
+				bSimObj="true"
+
+				bSoldier="true"
+				bVehicle="true"
+				bJet="true"
+				bHeli="true"
+
+				bGameMain="true"
+
+				bEmpty="true"
+				bNeutral="true"
+				bFriendly="true"
+				bHostile="true"
+
+				bDamaged="true"
+				bUndamaged="true"
+			/>
+			<AllowedMask
+				bSimObj="true"
+
+				bSoldier="true"
+
+				bTeam="true"
+				bGameMain="true"
+
+				bDamaged="true"
+				bUndamaged="true"
+			/>
+		</Mask>
+	</Action5>
+	<Action6
+		sType="Repair"
+		sGroup="cmmd.group.help"
+		iPrio="2"
+		>
+		<DefaultMask
+			iprio="60"
+		>
+			<TargetMask
+				bSimObj="true"
+
+				bSoldier="true"
+				bVehicle="true"
+				bJet="true"
+				bHeli="true"
+
+				bTeam="true"
+				bNeutral="true"
+
+				bDamaged="true"
+			/>
+			<AllowedMask
+				bSimObj="true"
+
+				bEngineer="true"
+
+				bTeam="true"
+				bGameMain="true"
+
+				bDamaged="true"
+				bUndamaged="true"
+			/>
+		</DefaultMask>
+		<Mask>
+			<TargetMask
+				bSimObj="true"
+
+				bSoldier="true"
+				bVehicle="true"
+				bJet="true"
+				bHeli="true"
+
+				bGameMain="true"
+
+				bEmpty="true"
+				bNeutral="true"
+				bFriendly="true"
+				bHostile="true"
+
+				bDamaged="true"
+			/>
+			<AllowedMask
+				bSimObj="true"
+
+				bEngineer="true"
+
+				bTeam="true"
+				bGameMain="true"
+
+				bDamaged="true"
+				bUndamaged="true"
+			/>
+		</Mask>
+	</Action6>
+	<Action7
+		sType="Heal"
+		sGroup="cmmd.group.help"
+		iPrio="2"
+		>
+		<DefaultMask
+			iprio="70"
+		>
+			<TargetMask
+				bSimObj="true"
+
+				bSoldier="true"
+
+				bTeam="true"
+
+				bDamaged="true"
+			/>
+			<AllowedMask
+				bSimObj="true"
+
+				bMedic="true"
+
+				bTeam="true"
+				bGameMain="true"
+
+				bDamaged="true"
+				bUndamaged="true"
+			/>
+		</DefaultMask>
+		<Mask>
+			<TargetMask
+				bSimObj="true"
+
+				bSoldier="true"
+
+				bTeam="true"
+
+				bDamaged="true"
+			/>
+			<AllowedMask
+				bSimObj="true"
+
+				bMedic="true"
+
+				bTeam="true"
+				bGameMain="true"
+
+				bDamaged="true"
+				bUndamaged="true"
+			/>
+		</Mask>
+	</Action7>
+</XML>

@@ -10,7 +10,9 @@ A nightclub on three levels, with 51 guests, for single player and multiplayer. 
 - **Rooftop**: up the next stairs. An open-air stage and bar.
 - **New Year**: signs, confetti in the main hall and fireworks behind the club.
 
-Every room plays its own music, all of it from the game: `ambience1` and `secretwarstheme` in the main hall, the loading screen's `Dyn_MapLoad` (sped up) in The Loading Bar and `pxmf_credits` on the roof. The lights follow the beat, except on the roof, and in the main hall and The Loading Bar also the song: calm in the breaks, dark just before a drop, everything on at the drop.
+The music is one mixed set of 5:43, all of it from the game: `secretwarstheme`, `pxmf_credits`, the loading screen's `Dyn_MapLoad` and `ambience1`. Every room plays the whole set, each starting with another song, and everyone on a server hears the same at the same time. Flames, CO2, sparks and fireworks have sounds of their own.
+
+The lights follow the music. The main hall's lamps work in groups that play the bass, the snare and the highs: few in the quiet parts, dark just before a drop, everything on at the drop, and blinders on the drops, crashes and drum rolls.
 
 ## Install
 
@@ -49,4 +51,6 @@ The server and every player need `nightclub.pak`. Make a shortcut to `SoeldnerSe
 - `build.py`: makes the meshes and shaders, then packs `Content` into `nightclub.pak`. `--plain` leaves out the New Year decorations.
 - `tex.py`: draws the textures. Needs numpy and Pillow.
 - `music.py`: mixes the music from the game's files. Needs numpy and ffmpeg.
+- `score.py`: works out the light show from the music, into `score.txt`. Needs numpy and ffmpeg.
+- `sfx.py`: makes the sound effects. Needs numpy.
 - `check_shaders.py`: checks the shaders for mistakes (Windows only).

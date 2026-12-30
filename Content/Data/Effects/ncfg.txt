@@ -52,6 +52,10 @@ asm
 	mul r5.xyz, c17, r7.x
 	mul r5.xyz, r5, -v2.y
 	add r4.xyz, r4, r5
+	rcp r9.x, c4.x
+	rcp r9.y, c5.y
+	rcp r9.z, c6.z
+	mul r4.xyz, r4, r9
 	m4x4 oPos, r4, c0
 	mad oT0.xy, v2, c9.x, c9.x
 	// from the first colour to the second over its life, faded in and out
@@ -63,6 +67,27 @@ asm
 	min r6.y, r6.y, c9.y
 	mul r5.xyz, r5, r6.y
 	mul r5.xyz, r5, r11.x
+	mov r11.x, c4.x
+	add r11.x, r11.x, -c9.y
+	frc r10.xy, r11.x
+	add r11.z, r11.x, -r10.x
+	mul r11.x, r10.x, c30.x
+	mov r10.x, c8.x
+	mul r10.x, r10.x, c30.y
+	mov r9.x, c5.y
+	mov r9.y, c6.z
+	add r10.xy, r10.x, -r9
+	frc r10.xy, r10.xy
+	add r10.z, r10.y, -r10.x
+	mov r9.x, c21.z
+	add r9.x, r9.x, r9.x
+	mad r10.x, r10.z, r9.x, r10.x
+	mul r10.x, r10.x, c30.z
+	add r10.x, c9.y, -r10.x
+	max r10.x, r10.x, c21.z
+	mul r11.y, r10.x, r10.x
+	add r10.x, r11.x, c22.w
+	mul r5.xyz, r5, r10.x
 	mov r5.w, c9.y
 	mov oD0, r5
 };
@@ -106,6 +131,7 @@ technique t0
 		VertexShaderConstant[20] = { 0.0, 0.3333333, 0.6666667, 0.0 };
 		VertexShaderConstant[21] = { 6.0, 1.0, 0.0, 0.27 };
 		VertexShaderConstant[22] = { 0.583333, 2.333333, 0.65, 0.0 };
+		VertexShaderConstant[30] = { 1.1111111, 0.1458333, 21.3333333, 0.27 };
 		VertexShaderConstant[23] = { 17.3100000, 41.7700000, 0.0000000, 0.0000000 };
 		VertexShaderConstant[24] = { 0.1111111, 9.0000000, 1.0000000, 2.0000000 };
 		VertexShaderConstant[25] = { 0.1600000, 0.0100000, 0.1200000, 0.0000000 };

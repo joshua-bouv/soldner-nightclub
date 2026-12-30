@@ -87,6 +87,7 @@ def wall_a(beat, extra=None):
         T = T[yy, xx][..., None]
         c = T * np.array(col) * (.75 + .25 * hit) + max(0, 1 - b4 * 4) * .5
         c = c + (np.abs(np.sin(TAU * (V * 6 - beat / 2))) ** 8)[..., None] * np.array([1, .1, .3]) * .5 * (1 - T)
+        if b4 >= 1 and b < .5: c = (1 - T) * np.array([.95, .95, 1])           # black on white on the beat, with the blinders
     elif beat < 20:                                      # tunnel
         z = .55 / (R + .08)
         g = np.sin(TAU * (z * 1.5 - beat / 2)) * np.sin(TAU * (A * 8 + .5 * np.sin(TAU * beat / 16)))
@@ -280,8 +281,23 @@ def main():
         halo = np.asarray(im.filter(ImageFilter.GaussianBlur(7 if small else 14))) / 255.0 * (.45 if small else .9)
         a = np.clip(np.maximum(a, np.asarray(inner) / 255.0) + halo, 0, 1)
         tga(name, a[..., None] * np.array(tint) * 255, a * 255)
-    sign('nc_sign', 'CLUB S\u00d6LDNER', 1024, 256, 170)
-    sign('nc_sgny', 'HAPPY NEW YEAR', 1024, 128, 96)
+    # the big one: letters apart, a tube along their edges, dark inside, so that it can be read from the road
+    def outline(name, text, w, h, px, gap, thick):
+        k, fo = 2, font(px * 2)
+        put = [Image.new('L', (w * k, h * k)) for _ in range(2)]
+        wide = [fo.getlength(c) + gap * k for c in text]
+        x, bb = (w * k - sum(wide) + gap * k) / 2, fo.getbbox(text)
+        y = (h * k - bb[3] - bb[1]) / 2
+        for c, l in zip(text, wide):
+            ImageDraw.Draw(put[0]).text((x, y), c, font=fo, fill=0, stroke_width=thick * k, stroke_fill=255)
+            ImageDraw.Draw(put[1]).text((x, y), c, font=fo, fill=255)
+            x += l
+        line, body = [np.asarray(p.resize((w, h), Image.LANCZOS)) / 255.0 for p in put]
+        soft = lambda r: np.asarray(put[0].resize((w, h), Image.LANCZOS).filter(ImageFilter.GaussianBlur(r))) / 255.0
+        a = np.clip(np.maximum(line, body * .16) + .45 * soft(5) + .22 * soft(16), 0, 1)
+        tga(name, a[..., None] * np.ones(3) * 255, a * 255)
+    outline('nc_sign', 'CLUB S\u00d6LDNER', 1024, 256, 148, 9, 4)
+    outline('nc_sgny', 'HAPPY NEW YEAR', 1024, 128, 86, 10, 3)
     sign('nc_bar', 'BAR', 256, 128, 100)
     sign('nc_sgmain', '\u2191  MAIN STAGE  \u2191', 512, 64, 40)
     sign('nc_sgup', '\u2191  LOADING BAR + ROOF', 512, 64, 40)

@@ -1,7 +1,7 @@
 # NightClubVisitors.py - people who come by car, walk in, dance and leave again, and people who walk round the club.
 # All are the game's own bots with an AI file that never fights (Bot_ClubGuest.xml). Runs on the server, or in single player.
 import math, random
-import Common, DI, GameUnitBotAI, GameUnits, GameUnitSoldier, GameUnitVehicle, MsgSys, Net, Property, default, sgp
+import Common, DI, Message, GameUnitBotAI, GameUnits, GameUnitSoldier, GameUnitVehicle, MsgSys, Net, Property, default, sgp
 from Common import Vector3
 from default import LOG
 
@@ -50,14 +50,32 @@ def Way(a, b) :
 	return way
 
 
-MOVE, ENTER, LEAVE = 0, 1, 2
+sent = 0
 
-def Order(gmpid, kind, a, b = 0) :
-	# an order like a commander's: MOVE to a place in the world, ENTER or LEAVE a car
+def MoveTo(soldierpid, x, z) :
+	# sends a bot to a place in the world
+	global sent
+	sent += 1
+	pid = Property.Create(MsgSys.GetFolderID("\\AI\\Trigger"), "clubway%d" % sent, DI.T_TRIGGER)
+	o = Property.CAccess(pid)
+	o.Lock()
+	o.TriggerTemplateId = 4			# Command_Target; the bot deletes it when it gets there
+	o.Priority = o.Source = o.ExpirationTime = o.DynamicPos = o.Data = o.UserCount = 0
+	o.Radius = 0.0
+	o.TimeStamp = default.CurrentTime()
+	o.Position.x, o.Position.y, o.Position.z = x, sgp.HeightAt(x, z), z
+	o.Unlock()
+	Message.Create(0x25, 0, Property.CAccess(soldierpid).BotID, 0, 1, pid)
+
+
+ENTER, LEAVE = 1, 2
+
+def Order(gmpid, kind, carpid) :
+	# an order like a commander's: ENTER or LEAVE a car
 	pid = Property.Create(Common.folders.GameTickers, "Commander_Task_0", DI.T_COMMANDERTASK)
 	o = Property.CAccess(pid)
 	o.Lock()
-	o.Type, o.Data[0], o.Data[1] = kind, a, b
+	o.Type, o.Data[0], o.Data[1] = kind, carpid, 0
 	o.OwnerGMId = o.CommanderGMId = gmpid
 	o.WayPointId = o.VehicleIcon = 0
 	o.Unlock()
@@ -110,7 +128,7 @@ class Walker :
 
 	def To(self, name) :
 		# off to a place of NODES, never quite the same spot
-		way = Way(self.at, name)
+		way = Way(self.at, name) or [ name ]		# [ name ]: there already
 		self.path = [ NODES[n][:2] for n in way ]
 		x, z = self.path.pop()
 		self.path.append((x + random.uniform(-0.4, 0.4), z + random.uniform(-0.4, 0.4)))
@@ -166,7 +184,7 @@ class Walker :
 
 	def Send(self, x, z) :
 		c = self.v.club
-		Order(self.gm, MOVE, int((c.x + x * 0.1) * 256), int((c.z + z * 0.1) * 256))
+		MoveTo(self.pid, c.x + x * 0.1, c.z + z * 0.1)
 
 
 	def Dance(self, now) :

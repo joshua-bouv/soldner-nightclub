@@ -19,6 +19,25 @@ decl
 asm
 {
 	vs.1.1
+	mov r11.x, c4.x
+	add r11.x, r11.x, -c9.y
+	frc r10.xy, r11.x
+	add r11.z, r11.x, -r10.x
+	mul r11.x, r10.x, c30.x
+	mov r10.x, c8.x
+	mul r10.x, r10.x, c30.y
+	mov r9.x, c5.y
+	mov r9.y, c6.z
+	add r10.xy, r10.x, -r9
+	frc r10.xy, r10.xy
+	add r10.z, r10.y, -r10.x
+	mov r9.x, v3.y
+	add r9.x, r9.x, r9.x
+	mad r10.x, r10.z, r9.x, r10.x
+	mul r10.x, r10.x, c30.z
+	add r10.x, c9.y, -r10.x
+	max r10.x, r10.x, c21.z
+	mul r11.y, r10.x, r10.x
 	mov r0, c8.x
 	mul r0.xy, r0, c10.xy
 	add r0.x, r0.x, v3.x
@@ -32,6 +51,9 @@ asm
 	mul r0.xy, r0, c9.w
 	mul r2, r0.xyyy, c11
 	mov r2.y, -c9.y
+	mad r3.x, r11.x, c23.x, c23.y
+	mul r2.x, r2.x, r3.x
+	mul r2.z, r2.z, r3.x
 	mov r3, v0
 	mul r2.xz, r2, r3.y
 	add r4.xz, r2, r3
@@ -39,12 +61,13 @@ asm
 	mad r4.xz, r5.xxyy, c13.x, r4
 	mov r4.y, c13.y
 	mov r4.w, c9.y
+	rcp r9.x, c4.x
+	rcp r9.y, c5.y
+	rcp r9.z, c6.z
+	mul r4.xyz, r4, r9
 	m4x4 oPos, r4, c0
 	mad oT0.xy, v2, c9.x, c9.x
-	mov r8, c8.x
-	mul r8.x, r8.x, c22.x
-	frc r9.xy, r8.x
-	add r8.x, r8.x, -r9.x
+	mov r8.x, r11.z
 	mul r8.x, r8.x, c21.w
 	add r8.x, r8.x, v3.y
 	add r8.xyz, r8.x, c20
@@ -57,11 +80,35 @@ asm
 	max r9.xyz, r9, c21.z
 	min r9.xyz, r9, c21.y
 	mov r9.w, c9.y
-	mov r10, c8.x
-	mul r10.x, r10.x, c22.y
-	frc r10.xy, r10.x
-	mul r10.x, r10.x, c22.z
-	add r10.x, c9.y, -r10.x
+	add r10.x, r11.x, c29.x
+	mad r10.y, r11.y, c29.z, c29.y
+	mul r10.x, r10.x, r10.y
+	mad r10.y, r11.x, c25.x, -v1.x
+	mul r10.y, r10.y, c25.y
+	max r10.y, r10.y, c21.z
+	min r10.y, r10.y, c9.y
+	mul r10.x, r10.x, r10.y
+	mul r1.w, v1.y, c25.z
+	mov r1, c8.x
+	mul r1.x, r1.x, c22.y
+	frc r0.xy, r1.x
+	add r1.x, r1.x, -r0.x
+	mul r0.x, r11.z, c24.y
+	frc r0.xy, r0.x
+	add r0.x, r0.x, r0.x
+	mad r1.y, r1.x, c24.x, r1.w
+	mul r1.z, r1.x, c24.y
+	add r1.z, r1.z, v3.y
+	add r1.z, r1.z, -r1.y
+	mad r1.y, r1.z, r0.x, r1.y
+	frc r1.xy, r1.y
+	slt r1.x, r1.x, c9.x
+	min r1.y, v1.x, v1.y
+	slt r1.y, r1.y, c21.z
+	max r1.x, r1.x, r1.y
+	mad r1.y, r11.x, c23.z, c23.w
+	max r1.x, r1.x, r1.y
+	mul r10.x, r10.x, r1.x
 	mul oD0, r9, r10.x
 };
 
@@ -104,9 +151,14 @@ technique t0
 		VertexShaderConstant[20] = { 0.0, 0.3333333, 0.6666667, 0.0 };
 		VertexShaderConstant[21] = { 6.0, 1.0, 0.0, 0.27 };
 		VertexShaderConstant[22] = { 0.583333, 2.333333, 0.65, 0.0 };
+		VertexShaderConstant[30] = { 1.1111111, 0.1458333, 21.3333333, 0.27 };
 		VertexShaderConstant[10] = { 0.1070000, 0.1510000, 1.7000000, 0.0000000 };
 		VertexShaderConstant[11] = { 0.8500000, 0.0000000, 0.6000000, 0.0000000 };
 		VertexShaderConstant[13] = { 0.1050000, 0.0035000, 0.0000000, 0.0000000 };
+		VertexShaderConstant[23] = { 0.7000000, 0.3000000, 4.0000000, -3.2000000 };
+		VertexShaderConstant[24] = { 0.2500000, 0.5000000, 16.0000000, 2.6000000 };
+		VertexShaderConstant[25] = { 0.7000000, 7.1428571, 2.8571429, 0.0000000 };
+		VertexShaderConstant[29] = { 0.1200000, 0.4500000, 0.9000000, 5.0000000 };
 		VertexShader = <VS>;
 		PixelShader = <PS>;
 	}

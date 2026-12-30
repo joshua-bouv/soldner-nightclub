@@ -64,6 +64,7 @@ technique t0
 		VertexShaderConstant[20] = { 0.0, 0.3333333, 0.6666667, 0.0 };
 		VertexShaderConstant[21] = { 6.0, 1.0, 0.0, 0.27 };
 		VertexShaderConstant[22] = { 0.583333, 2.333333, 0.65, 0.0 };
+		VertexShaderConstant[30] = { 1.1111111, 0.1458333, 21.3333333, 0.27 };
 
 		VertexShader = <VS>;
 		PixelShader = <PS>;
