@@ -1,0 +1,113 @@
+texture tex0;
+dword mch0;
+matrix Transform;
+matrix World;
+matrix View;
+vector Time;
+vector EyePosition;
+
+VertexShader VS =
+decl
+{
+	float v0[3];	// position
+	float v1[3];	// normal
+	d3dcolor v4[1];	// the loader puts two colours here (meshes with 2 texture coordinate sets)
+	d3dcolor v5[1];
+	float v2[2];	// corner / uv
+	float v3[2];	// extra
+}
+asm
+{
+	vs.1.1
+	mov r0, c8.x
+	mul r0.xy, r0, c10.xy
+	add r0.x, r0.x, v3.x
+	mov r1, v3.x
+	mad r0.y, r1.x, c10.z, r0.y
+	frc r0.xy, r0.xy
+	add r0.xy, r0, -c9.x
+	max r1.xy, r0, -r0
+	mad r1.xy, -r1, c9.z, c9.y
+	mul r0.xy, r0, r1
+	mul r0.xy, r0, c9.w
+	mul r2, r0.xyyy, c11
+	mov r2.y, -c9.y
+	mov r3, v0
+	mul r2.xz, r2, r3.y
+	add r4.xz, r2, r3
+	mov r5, v2
+	mad r4.xz, r5.xxyy, c13.x, r4
+	mov r4.y, c13.y
+	mov r4.w, c9.y
+	m4x4 oPos, r4, c0
+	mad oT0.xy, v2, c9.x, c9.x
+	mov r8, c8.x
+	mul r8.x, r8.x, c22.x
+	frc r9.xy, r8.x
+	add r8.x, r8.x, -r9.x
+	mul r8.x, r8.x, c21.w
+	add r8.x, r8.x, v3.y
+	add r8.xyz, r8.x, c20
+	frc r9.xy, r8.xy
+	frc r8.xy, r8.z
+	mov r9.z, r8.x
+	add r9.xyz, r9, -c9.x
+	max r9.xyz, r9, -r9
+	mad r9.xyz, r9, c21.x, -c21.y
+	max r9.xyz, r9, c21.z
+	min r9.xyz, r9, c21.y
+	mov r9.w, c9.y
+	mov r10, c8.x
+	mul r10.x, r10.x, c22.y
+	frc r10.xy, r10.x
+	mul r10.x, r10.x, c22.z
+	add r10.x, c9.y, -r10.x
+	mul oD0, r9, r10.x
+};
+
+PixelShader PS =
+asm
+{
+	ps.1.1
+	tex t0
+	mul_x2 r0, t0, v0
+};
+
+technique t0
+{
+	pass p0
+	{
+		CullMode = None;
+		FillMode = Solid;
+		FogEnable = False;
+		Lighting = False;
+		ColorVertex = False;
+		SpecularEnable = False;
+		AlphaTestEnable = False;
+		ZWriteEnable = False;
+		AlphaBlendEnable = True;
+		SrcBlend = One;
+		DestBlend = One;
+		Texture[0] = <tex0>;
+		TexCoordIndex[0] = <mch0>;
+		MagFilter[0] = Linear;
+		MinFilter[0] = Linear;
+		MipFilter[0] = Linear;
+		ColorOp[1] = Disable;
+		AlphaOp[1] = Disable;
+		VertexShaderConstant[0] = <Transform>;
+		VertexShaderConstant[4] = <World>;
+		VertexShaderConstant[8] = <Time>;
+		VertexShaderConstant[9] = { 0.5, 1.0, 2.0, 8.0 };
+		VertexShaderConstant[12] = <EyePosition>;
+		VertexShaderConstant[16] = <View>;
+		VertexShaderConstant[20] = { 0.0, 0.3333333, 0.6666667, 0.0 };
+		VertexShaderConstant[21] = { 6.0, 1.0, 0.0, 0.27 };
+		VertexShaderConstant[22] = { 0.583333, 2.333333, 0.65, 0.0 };
+		VertexShaderConstant[10] = { 0.1070000, 0.1510000, 1.7000000, 0.0000000 };
+		VertexShaderConstant[11] = { 0.8500000, 0.0000000, 0.6000000, 0.0000000 };
+		VertexShaderConstant[13] = { 0.1050000, 0.0035000, 0.0000000, 0.0000000 };
+		VertexShader = <VS>;
+		PixelShader = <PS>;
+	}
+}

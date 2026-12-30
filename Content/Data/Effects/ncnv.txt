@@ -1,0 +1,71 @@
+texture tex0;
+dword mch0;
+matrix Transform;
+matrix World;
+matrix View;
+vector Time;
+vector EyePosition;
+
+VertexShader VS =
+decl
+{
+	float v0[3];	// position
+	float v1[3];	// normal
+	d3dcolor v4[1];	// the loader puts two colours here (meshes with 2 texture coordinate sets)
+	d3dcolor v5[1];
+	float v2[2];	// corner / uv
+	float v3[2];	// extra
+}
+asm
+{
+	vs.1.1
+	mov r0, c21.z
+	mov oPos, r0
+	mov oT0, v2
+	mov oD0, r0
+};
+
+PixelShader PS =
+asm
+{
+	ps.1.1
+	tex t0
+	mul_x2 r0, t0, v0
+};
+
+technique t0
+{
+	pass p0
+	{
+		CullMode = None;
+		FillMode = Solid;
+		FogEnable = False;
+		Lighting = False;
+		ColorVertex = False;
+		SpecularEnable = False;
+		AlphaTestEnable = False;
+		ZWriteEnable = False;
+		AlphaBlendEnable = True;
+		SrcBlend = One;
+		DestBlend = One;
+		Texture[0] = <tex0>;
+		TexCoordIndex[0] = <mch0>;
+		MagFilter[0] = Linear;
+		MinFilter[0] = Linear;
+		MipFilter[0] = Linear;
+		ColorOp[1] = Disable;
+		AlphaOp[1] = Disable;
+		VertexShaderConstant[0] = <Transform>;
+		VertexShaderConstant[4] = <World>;
+		VertexShaderConstant[8] = <Time>;
+		VertexShaderConstant[9] = { 0.5, 1.0, 2.0, 8.0 };
+		VertexShaderConstant[12] = <EyePosition>;
+		VertexShaderConstant[16] = <View>;
+		VertexShaderConstant[20] = { 0.0, 0.3333333, 0.6666667, 0.0 };
+		VertexShaderConstant[21] = { 6.0, 1.0, 0.0, 0.27 };
+		VertexShaderConstant[22] = { 0.583333, 2.333333, 0.65, 0.0 };
+
+		VertexShader = <VS>;
+		PixelShader = <PS>;
+	}
+}

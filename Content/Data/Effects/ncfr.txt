@@ -1,0 +1,118 @@
+texture tex0;
+dword mch0;
+matrix Transform;
+matrix World;
+matrix View;
+vector Time;
+vector EyePosition;
+
+VertexShader VS =
+decl
+{
+	float v0[3];	// position
+	float v1[3];	// normal
+	d3dcolor v4[1];	// the loader puts two colours here (meshes with 2 texture coordinate sets)
+	d3dcolor v5[1];
+	float v2[2];	// corner / uv
+	float v3[2];	// extra
+}
+asm
+{
+	vs.1.1
+	mov r0, c8.x
+	mul r0.x, r0.x, c24.x
+	add r0.x, r0.x, v3.x
+	frc r0.xy, r0.x
+	// birth time of this particle: only alive when born inside the burst
+	mov r1, c8.x
+	mul r3.x, r0.x, c24.y
+	add r1.x, r1.x, -r3.x
+	mul r1.x, r1.x, c24.z
+	add r1.x, r1.x, c27.w
+	frc r1.xy, r1.x
+	slt r11.x, r1.x, c24.w
+	// random direction out of the second seed
+	mov r2, v3.y
+	mul r2.xy, r2, c23.xy
+	frc r2.xy, r2.xy
+	add r2.xy, r2, -c9.x
+	mov r2.z, r2.y
+	mov r2.y, c9.y
+	mul r2.xyz, r2, c25
+	mul r4.xyz, r2, r3.x
+	mul r3.y, r3.x, r3.x
+	mad r4.y, r3.y, c26.z, r4.y
+	add r4.xyz, r4, v0
+	mov r4.w, c9.y
+	mad r7.x, r0.x, c26.y, c26.x
+	mul r7.x, r7.x, r11.x
+	mul r5.xyz, c16, r7.x
+	mul r5.xyz, r5, v2.x
+	add r4.xyz, r4, r5
+	mul r5.xyz, c17, r7.x
+	mul r5.xyz, r5, -v2.y
+	add r4.xyz, r4, r5
+	m4x4 oPos, r4, c0
+	mad oT0.xy, v2, c9.x, c9.x
+	// from the first colour to the second over its life, faded in and out
+	add r6.x, c9.y, -r0.x
+	mul r5, c27, r6.x
+	mul r6.y, r0.x, r6.x
+	mad r5, c28, r0.x, r5
+	mul r6.y, r6.y, c28.w
+	min r6.y, r6.y, c9.y
+	mul r5.xyz, r5, r6.y
+	mul r5.xyz, r5, r11.x
+	mov r5.w, c9.y
+	mov oD0, r5
+};
+
+PixelShader PS =
+asm
+{
+	ps.1.1
+	tex t0
+	mul_x2 r0, t0, v0
+};
+
+technique t0
+{
+	pass p0
+	{
+		CullMode = None;
+		FillMode = Solid;
+		FogEnable = False;
+		Lighting = False;
+		ColorVertex = False;
+		SpecularEnable = False;
+		AlphaTestEnable = False;
+		ZWriteEnable = False;
+		AlphaBlendEnable = True;
+		SrcBlend = One;
+		DestBlend = One;
+		Texture[0] = <tex0>;
+		TexCoordIndex[0] = <mch0>;
+		MagFilter[0] = Linear;
+		MinFilter[0] = Linear;
+		MipFilter[0] = Linear;
+		ColorOp[1] = Disable;
+		AlphaOp[1] = Disable;
+		VertexShaderConstant[0] = <Transform>;
+		VertexShaderConstant[4] = <World>;
+		VertexShaderConstant[8] = <Time>;
+		VertexShaderConstant[9] = { 0.5, 1.0, 2.0, 8.0 };
+		VertexShaderConstant[12] = <EyePosition>;
+		VertexShaderConstant[16] = <View>;
+		VertexShaderConstant[20] = { 0.0, 0.3333333, 0.6666667, 0.0 };
+		VertexShaderConstant[21] = { 6.0, 1.0, 0.0, 0.27 };
+		VertexShaderConstant[22] = { 0.583333, 2.333333, 0.65, 0.0 };
+		VertexShaderConstant[23] = { 17.3100000, 41.7700000, 0.0000000, 0.0000000 };
+		VertexShaderConstant[24] = { 1.6129032, 0.6200000, 0.2916667, 0.1000000 };
+		VertexShaderConstant[25] = { 0.0800000, 0.5500000, 0.0800000, 0.0000000 };
+		VertexShaderConstant[26] = { 0.0300000, 0.0550000, 0.1000000, 0.0000000 };
+		VertexShaderConstant[27] = { 1.0000000, 0.6200000, 0.1800000, 0.5000000 };
+		VertexShaderConstant[28] = { 0.5500000, 0.0800000, 0.0000000, 6.0000000 };
+		VertexShader = <VS>;
+		PixelShader = <PS>;
+	}
+}
