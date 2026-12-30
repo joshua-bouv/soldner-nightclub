@@ -1,4 +1,9 @@
 <?xml version="1.0"?>
 <gamemap name="nightclub" mapfile="siberia" maptitle="MapTitleSiberia" gamearea_x="257696" gamearea_z="194864" gamearea_half_edge="48" desc_strid="MapDescnightclub" picfilename="nightclub.jpg" sizecategory="small">
+	<gamemode name="Nightclub">
+		<options>
+			<opt name="timelimit" value="0"/>
+		</options>
+	</gamemode>
 	<spectatorspawngroup name="Spectator"/>
 </gamemap>

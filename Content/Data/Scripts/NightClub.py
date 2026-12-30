@@ -1,7 +1,7 @@
 # NightClub.py - the club: its parts, the real lights, the dancers.
 # The pictures, beams, lasers, fog, fire and sparks move by themselves (Effects/nc*.txt).
 import math, random
-import MsgSys, Property, DI, sgp, default, GameUnitSoldier, Sound
+import MsgSys, Net, Property, DI, sgp, default, GameUnitSoldier, Sound
 from NightClubData import PARTS, SOLIDS, GUESTS
 from default import LOG
 
@@ -121,26 +121,50 @@ class Music :
 
 class Club :
 
-	def __init__(self, x, z, areax, areaz) :
+	def __init__(self, x, z, areax, areaz, show = 1) :
 		# x, z: middle of the hall; areax, areaz: middle of the game area, where the scene's zero is
+		# show 0: only the walls and floors (a server)
 		self.x, self.y, self.z = x, sgp.HeightAt(x, z) + FLOOR, z
 		self.ax, self.az = areax, areaz
-		self.objects, self.lights, self.dancers = [], [], []
+		self.objects, self.lights, self.dancers, self.guests = [], [], [], 0
 		self.inside = self.zone = None
-		self.music = Music()
+		self.show = show
 		self.config = MsgSys.GetPropertyID(MsgSys.GetFolderID("\\Config"), "Config")
 		self.scene = MsgSys.GetFolderID("\\Scenegraph\\Scene")
 		self.sun = MsgSys.GetPropertyID(self.scene, "Sun")
 		self.sun2 = MsgSys.GetPropertyID(self.scene, "Sun2")
 		self.hidden, self.places = {}, {}
-		for mesh, at in PARTS :
+		if show :
+			self.music = Music()
+		for mesh, at in (PARTS, [])[not show] :
 			self.places[mesh] = (self.Object(mesh, 0, at), self.y + at[1] * 0.1)
 			self.objects.append(self.places[mesh][0])
 		for at, size, turn in SOLIDS :
 			self.objects.append(self.Object("nc_box", 1, at, size, turn))
-		for i in range(LIGHTS) :
+		for i in range((0, LIGHTS)[show]) :
 			self.lights.append(self.Light("ClubLight%d" % i))
 		LOG("NIGHTCLUB: built, %d objects" % len(self.objects))
+
+
+	def Remove(self) :
+		for pid in self.objects :
+			Property.Delete(pid)
+		for pid in self.lights :
+			l = Property.CAccess(pid, DI.T_LIGHT)
+			l.Lock()
+			l.Enable = 0
+			l.Unlock()
+		self.objects, self.lights, self.dancers = [], [], []
+		if self.inside :
+			self.Weather(1)
+		LOG("NIGHTCLUB: removed")
+
+
+	def Weather(self, on) :
+		c = Property.CAccess(self.config)
+		c.Lock()
+		c.RenderWeather = on
+		c.Unlock()
 
 
 	def Object(self, mesh, solid, at, size = (1, 1, 1), turn = (0, 0, 0, 1)) :
@@ -182,8 +206,8 @@ class Club :
 
 
 	def Light(self, name) :
-		pid = Property.Create(self.scene, name, DI.T_LIGHT)
-		return pid
+		# made once, then reused
+		return MsgSys.GetPropertyID(self.scene, name) or Property.Create(self.scene, name, DI.T_LIGHT)
 
 
 	def SetLight(self, pid, x, y, z, colour, bright, reach) :
@@ -207,12 +231,17 @@ class Club :
 		l.Unlock()
 
 
-	def AddDancer(self, x, y, z, roty, body, style) :
+	def Guest(self, x, y, z, roty, body) :
 		pid = GameUnitSoldier.Create("Soldier", self.x + x * 0.1, self.y + y * 0.1 + 0.02, self.z + z * 0.1, roty,
-			"ClubGuest_%d" % len(self.dancers), 0, 0, 1)	# 1: at this height, not on the ground
+			"ClubGuest_%d" % self.guests, 0, 0, 1)	# 1: at this height, not on the ground
+		self.guests += 1
 		GameUnitSoldier.ShowSoldier(pid)
 		GameUnitSoldier.DressSoldier(pid, body)
-		self.dancers.append([ pid, 0, style, "" ])	# soldier, next move at, who, last three moves
+		if not self.show :		# a server: send this soldier to the players
+			so = Property.CAccess(pid)
+			Net.AddNetProperty(so.SoldierCtrlID, Net.localClient, 125)
+			Net.AddNetProperty(so.ShotHelperID, Net.localClient, Net.reliableOnly)
+			Net.AddNetProperty(pid, Net.localClient, Net.reliableOnly)
 		return pid
 
 
@@ -222,7 +251,9 @@ class Club :
 			body = random.choice(BODIES)
 			if what :
 				body = { "DJ" : "Body_CombatSuit", "BAR" : "Body_Medic", "STAFF" : "Body_Swat", "QUEUE" : body }[what]
-			self.AddDancer(x, y, z, way, body, what)
+			place = (x, y, z, way, body)
+			# soldier, next move at, who, last three moves, place
+			self.dancers.append([ self.Guest(*place), 0, what, "", place ])
 		LOG("NIGHTCLUB: %d guests" % len(self.dancers))
 
 
@@ -231,6 +262,11 @@ class Club :
 			if now < d[1] :
 				continue
 			d[1] = now + random.uniform(11000, 14000)
+			if not MsgSys.PropertyExists(d[0]) or GameUnitSoldier.IsDead(d[0]) :	# shot: someone else comes in
+				if MsgSys.PropertyExists(d[0]) :
+					Property.Delete(d[0])
+				d[0] = self.Guest(*d[4])
+				continue
 			moves = { "DJ" : "AHIC", "BAR" : "HIHI", "STAFF" : "I", "QUEUE" : "HI" }.get(d[2], DANCES)
 			if not d[2] and random.random() < 0.08 :
 				moves = "J"			# breakdance
@@ -241,8 +277,6 @@ class Club :
 			key = random.choice(moves)
 			d[3] = d[3][-2:] + key
 			s = Property.CAccess(d[0])
-			if not s :
-				continue
 			s.Lock()
 			s.Gesture = ((ord(GROUP) - 64) << 8) | (ord(key) - 64)
 			s.GestureTrigger = (s.GestureTrigger + 1) & 0xff
@@ -297,10 +331,7 @@ class Club :
 			self.Show(zone)
 		if inside != self.inside :
 			self.inside = inside
-			c = Property.CAccess(self.config)
-			c.Lock()
-			c.RenderWeather = (1, 0)[inside]	# off: no sky
-			c.Unlock()
+			self.Weather((1, 0)[inside])		# off: no sky
 		if inside :
 			# the two suns light the people
 			bar = int(beat / 4)

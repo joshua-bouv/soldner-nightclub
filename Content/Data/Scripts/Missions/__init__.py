@@ -2,11 +2,12 @@
 from default import LOG
 from BaseMission import *
 from Common import Vector3
-import Camera, DI, Net, Property, menusystem, sgp
-import Common, GamePlay, NightClub
+import DI, Net, Property, menusystem, sgp
+import sys
+import Common, GamePlay, NightClub, NightClubNet
 
-MAP = "Siberia_nightclub"
-CLUB = (257696.0, 194863.5)
+MAP = NightClubNet.MAP
+CLUB = NightClubNet.CLUB
 
 
 class NightClubMission(BaseMission) :
@@ -15,10 +16,9 @@ class NightClubMission(BaseMission) :
 		BaseMission.__init__(self)
 		self.name = "MissionTitleSandbox"
 		self.started = 0
-		self.club = None
 
 	def Launch(self) :
-		self.started, self.club = 0, None
+		self.started = 0
 		BaseMission.Launch(self)
 		from GameModes.MapLoader import GameMap
 		info = GameMap(MAP)
@@ -35,8 +35,8 @@ class NightClubMission(BaseMission) :
 		Common.NewTeam("Red", 2, 2)
 		info.Configure()
 		Common.SetDaytime(23, 30)
-		self.club = NightClub.Club(CLUB[0], CLUB[1], area[0], area[1])
-		self.club.Crowd()
+		NightClubNet.club = NightClub.Club(CLUB[0], CLUB[1], area[0], area[1])
+		NightClubNet.club.Crowd()
 		self.gamemain = Common.CreateGameMain(Net.localClient, "Player", 1)
 		Common.CreateGameMainAdditionals(self.gamemain)
 		self.RespawnPlayer()		# last: the view goes to the newest soldier
@@ -53,12 +53,9 @@ class NightClubMission(BaseMission) :
 			menusystem.Hide(True)
 			Common.StopMusic(0.0)
 			LOG("NIGHTCLUB: started")
-		if self.club :
-			p = Property.CAccess(Camera.PID()).Position
-			self.club.Tick(gametime, p.x, p.y, p.z)
-#TEST
 
 
 def ListMissions() :
+	NightClubNet.Hook(sys._getframe(1).f_globals)
 	mission = NightClubMission()
 	return dict([(name, mission) for name in ("Player_Base", "Siberia", "Sandbox", "GeneratedMission")])

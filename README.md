@@ -2,7 +2,7 @@
 
 ![Club Söldner](preview.png)
 
-A single-player nightclub on three levels, with 51 guests. You start in the street; walk in.
+A nightclub on three levels, with 51 guests, for single player and multiplayer. You start in the street; walk in.
 
 - **Main hall**: through the foyer and a round tunnel of light. Lasers, moving spotlights, a spinning mirror ball, haze, CO2 jets, flames and sparks, a round flashing dancefloor, and a curved wall of eight LED panels that turn and move together.
 - **Balcony**: over the main hall, up the stairs from the dancefloor or from the first floor.
@@ -23,10 +23,23 @@ Download [`nightclub.pak`](nightclub.pak).
 -uncertified -mods:nightclub.pak
 ```
 
-The game starts straight in the club.
+The game starts straight in the club. To visit someone else's, join their server from the menu as usual.
 
 - The music's volume is the **effects** slider in the options, not the music slider.
-- Don't load it together with other mods, and use your normal shortcut to play online or the other single-player missions.
+- Don't load it together with other mods, and use your normal shortcut for other servers and the other single-player missions.
+
+## Server
+
+The server and every player need `nightclub.pak`. Make a shortcut to `SoeldnerSecretWarsServer.exe` and add this to its **Target**:
+
+```
+-user:Server -nulldevice -uncertified -mods:nightclub.pak
+```
+
+- The mod sets the game mode, the map and the server's name itself. The other settings come from `server.ini`.
+- To run it beside another server from the same game folder, also add `-port:20001 -wwwport:7891`. The LAN list only finds ports 20000 to 20003.
+- Changes made in the web admin last until the server restarts. Lasting ones go in `server.ini`.
+- There's no score and no time limit. Guests who get shot are replaced.
 
 ## Source
 
