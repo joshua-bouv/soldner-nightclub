@@ -8113,4 +8113,6 @@
     -->
 <sound fVol="0.0" sPri="GameEvent" iLoops="1" name="club_in" file="club_in"/>
 <sound fVol="1.0" sPri="GameEvent" iLoops="1" name="club_out" file="club_out"/>
+<sound fVol="0.0" sPri="GameEvent" iLoops="1" name="club_load" file="club_load"/>
+<sound fVol="0.0" sPri="GameEvent" iLoops="1" name="club_roof" file="club_roof"/>
 </xml>

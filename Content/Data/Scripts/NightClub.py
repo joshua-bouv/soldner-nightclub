@@ -2,17 +2,12 @@
 # The pictures, beams, lasers, fog, fire and sparks move by themselves (Effects/nc*.txt).
 import math, random
 import MsgSys, Property, DI, sgp, default, GameUnitSoldier, Sound
+from NightClubData import PARTS, SOLIDS, GUESTS
 from default import LOG
 
 BEAT = 60000.0 / 140			# ms; the shaders use the same clock and tempo, the music too
-ROUND = 88 * 4 * BEAT			# the music (music.py) starts again after this
 LEAD = 120.0				# ms from starting the music to hearing its first beat
-HALF_X, HALF_Z, HEIGHT = 2.0, 1.4, 0.9	# the hall, units of 10 m
 FLOOR = 0.012				# the club stands 12 cm above the ground
-SOLIDS = 33				# unseen boxes people bump into
-PARTS = [ "nc_shell", "nc_rig", "nc_screens", "nc_moving", "nc_neon",
-	"nc_beam", "nc_spot", "nc_glow", "nc_laser", "nc_dots", "nc_haze", "nc_co2", "nc_flame", "nc_spark" ]
-MOVED = { "nc_moving" : (0, 0, -7.3) }	# metres; every other part has the middle of the hall as its origin
 LIGHTS = 5				# real lights; the game has 8 and needs 3 itself
 GROUP = "L"				# the club's gesture group in Gestures.xml
 DANCES = "ABCDEFG"			# H clap, I wave, J breakdance
@@ -29,31 +24,76 @@ def Hue(h, v = 1.0) :
 	return (c[0] << 16) | (c[1] << 8) | c[2]
 
 
+def Clamp(v) :
+	return max(0.0, min(1.0, v))
+
+
+def Zone(x, y, z) :
+	# the room a point is in; metres from the middle of the main hall
+	if abs(x) < 20.3 and -14.3 < z < 40.3 and y > -1 :
+		if y > 9.9 :
+			return "roof"
+		if z < 14.3 :
+			return "hall"
+		if y < 4.7 :
+			return ("foyer", "tunnel")[z < 28.3]
+		return ("landing", "bar")[x < 11.8]
+	if y > 9.9 and abs(x) < 20.3 and 40 < z < 44.6 :
+		return "roof"
+	if abs(x) < 2.3 and 40 < z < 44.3 and -1 < y < 4 :
+		return "foyer"
+	return "street"
+
+
 class Music :
-	# One set in two versions playing together: club_in (inside) and club_out (through the wall).
+	# Every room's music plays all the time, the room decides how loud each is.
+	# sound, length in ms, starts on a bar line
+	TRACKS = [ ("club_in", 352 * BEAT, 1), ("club_out", 352 * BEAT, 1), ("club_load", 192 * BEAT, 1), ("club_roof", 201000.0, 0) ]
 
 	def __init__(self) :
 		folder = MsgSys.GetFolderID("\\Sound\\Sounds")
 		self.config = MsgSys.GetPropertyID(MsgSys.GetFolderID("\\Config"), "Config")
-		self.sounds = [ (n, MsgSys.GetPropertyID(folder, n)) for n in ("club_in", "club_out") ]
-		self.ids, self.next, self.level, self.nudge = [], None, (0.0, 1.0), 0
+		self.sounds = [ MsgSys.GetPropertyID(folder, t[0]) for t in self.TRACKS ]
+		self.ids = [ None ] * len(self.TRACKS)
+		self.next = [ None ] * len(self.TRACKS)
+		self.level, self.nudge = (0.0, 0.0, 0.0, 0.0), 0
 
 
-	def Tick(self, now, inside, away) :
-		# away: metres from the hall
-		if self.next is None :
-			# the first bar of the set on a 4 bar line of the lights
-			self.next = (int((now + LEAD) / (16 * BEAT)) + 1) * 16 * BEAT - LEAD
-		if now >= self.next - 32 :		# the tick closest to it
-			self.ids = [ Sound.Play2D(n) for n, pid in self.sounds ]
-			LOG("NIGHTCLUB: music %s at %d, %d ms off" % (self.ids, now, now - self.next))
-			self.next += ROUND
-		elif self.ids and now < self.next - 1000 and not Sound.IsPlaying(self.ids[0]) :
-			self.ids, self.next = [], None		# the game was paused
-		if inside :
-			want = (1.0, 0.0)
-		else :
-			want = (0.0, round(max(0.0, 1.0 - away / 150.0), 1))
+	def Levels(self, zone, x, y, z) :
+		# main hall, main hall through the wall, The Loading Bar, roof
+		if zone == "hall" :
+			return (1.0, 0.0, 0.0, 0.0)
+		if zone == "tunnel" :
+			near = Clamp((28.3 - z) / 14)
+			return (near * near, 1 - 0.7 * near, 0.0, 0.0)
+		if zone == "foyer" :
+			return (0.0, 0.8, 0.0, 0.0)
+		if zone == "landing" :
+			near = Clamp(1 - math.hypot(x - 14.5, z - 14.3) / 9)
+			bar = Clamp(1 - math.hypot(x - 12, z - 27.5) / 9)
+			return (0.7 * near, 0.5 * (1 - near), 0.7 * bar, 0.0)
+		if zone == "bar" :
+			return (0.0, 0.1, 1.0, 0.0)
+		if zone == "roof" :
+			return (0.0, 0.2, 0.0, 1.0)
+		away = math.hypot(max(0, abs(x) - 20), max(0, -14 - z, z - 44))
+		return (0.0, 0.9 * Clamp(1 - away / 150), 0.0, 0.15 * Clamp(1 - away / 60))
+
+
+	def Tick(self, now, zone, x, y, z) :
+		for i in range(len(self.TRACKS)) :
+			name, length, onbar = self.TRACKS[i]
+			if self.next[i] is None :
+				self.next[i] = now
+				if onbar :		# the first bar on a 4 bar line of the lights
+					self.next[i] = (int((now + LEAD) / (16 * BEAT)) + 1) * 16 * BEAT - LEAD
+			if now >= self.next[i] - 32 :		# the tick closest to it
+				self.ids[i] = Sound.Play2D(name)
+				self.next[i] += length
+			elif self.ids[i] is not None and now < self.next[i] - 1000 and not Sound.IsPlaying(self.ids[i]) :
+				self.next[i] = None			# the game was paused
+				self.ids[i] = None
+		want = tuple([ int(l * 20 + 0.5) / 20.0 for l in self.Levels(zone, x, y, z) ])
 		if want != self.level :
 			self.level = tuple([ (w, l + max(-0.2, min(0.2, w - l)))[abs(w - l) > 0.21] for l, w in zip(self.level, want) ])
 			self.SetLevels()
@@ -62,7 +102,7 @@ class Music :
 
 
 	def SetLevels(self) :
-		for (n, pid), level in zip(self.sounds, self.level) :
+		for pid, level in zip(self.sounds, self.level) :
 			s = Property.CAccess(pid)
 			s.Lock()
 			s.volume = level
@@ -86,35 +126,35 @@ class Club :
 		self.x, self.y, self.z = x, sgp.HeightAt(x, z) + FLOOR, z
 		self.ax, self.az = areax, areaz
 		self.objects, self.lights, self.dancers = [], [], []
-		self.inside = None
+		self.inside = self.zone = None
 		self.music = Music()
 		self.config = MsgSys.GetPropertyID(MsgSys.GetFolderID("\\Config"), "Config")
 		self.scene = MsgSys.GetFolderID("\\Scenegraph\\Scene")
 		self.sun = MsgSys.GetPropertyID(self.scene, "Sun")
 		self.sun2 = MsgSys.GetPropertyID(self.scene, "Sun2")
-		for mesh in PARTS :
-			self.objects.append(self.Object(mesh, 0, MOVED.get(mesh, (0, 0, 0))))
-		for i in range(SOLIDS) :
-			self.objects.append(self.Object("nc_solid%d" % i, 1, (0, 0, 0)))
+		self.hidden, self.places = {}, {}
+		for mesh, at in PARTS :
+			self.places[mesh] = (self.Object(mesh, 0, at), self.y + at[1] * 0.1)
+			self.objects.append(self.places[mesh][0])
+		for at, size, turn in SOLIDS :
+			self.objects.append(self.Object("nc_box", 1, at, size, turn))
 		for i in range(LIGHTS) :
 			self.lights.append(self.Light("ClubLight%d" % i))
-		LOG("NIGHTCLUB: built at (%.2f, %.3f, %.2f), objects %s, lights %s, sun %x" % (self.x, self.y, self.z,
-			["%x" % o for o in self.objects], ["%x" % l for l in self.lights], self.sun))
+		LOG("NIGHTCLUB: built, %d objects" % len(self.objects))
 
 
-	def Object(self, mesh, solid, at) :
-		pid = Property.Create(self.scene, "Club_" + mesh, DI.T_SGP3DOBJECT)
+	def Object(self, mesh, solid, at, size = (1, 1, 1), turn = (0, 0, 0, 1)) :
+		pid = Property.Create(self.scene, "Club_%s_%d" % (mesh, len(self.objects)), DI.T_SGP3DOBJECT)
 		o = Property.CAccess(pid, DI.T_SGP3DOBJECT)
 		o.Lock()
 		o.flags = (2, 0)[solid]
 		o.MeshID = MsgSys.GetPropertyID(MsgSys.GetFolderID("\\Scenegraph\\Data\\Mesh"), mesh)
 		o.LastMeshID = 0
-		o.Scale.x = o.Scale.y = o.Scale.z = 1.0
+		o.Scale.x, o.Scale.y, o.Scale.z = [ float(v) for v in size ]
 		o.Position.x = self.x + at[0] * 0.1
 		o.Position.y = self.y + at[1] * 0.1
 		o.Position.z = self.z + at[2] * 0.1
-		o.Rotation.x = o.Rotation.y = o.Rotation.z = 0.0
-		o.Rotation.w = 1.0
+		o.Rotation.x, o.Rotation.y, o.Rotation.z, o.Rotation.w = [ float(v) for v in turn ]
 		o.opacity = 1.0
 		o.Unlock()
 		o = Property.CAccess(pid, DI.T_SGP3DOBJECT)
@@ -122,6 +162,23 @@ class Club :
 		o.opacity = 1.0
 		o.Unlock()
 		return pid
+
+
+	def Show(self, zone) :
+		# lasers and haze go through walls and floors, so only the rooms that can see them show them
+		deep = zone in ("hall", "tunnel", "bar")
+		hall = zone in ("hall", "tunnel", "landing")
+		for mesh, on in (("nc_night", deep), ("nc_laser", hall), ("nc_dots", hall), ("nc_haze", hall), ("nc_beam", hall),
+				("nc_b_laser", zone == "bar"), ("nc_b_beam", zone in ("bar", "landing")), ("nc_b_haze", zone in ("bar", "landing")),
+				("nc_r_beam", zone in ("roof", "street"))) :
+			if self.hidden.get(mesh, 0) == (not on) :
+				continue
+			self.hidden[mesh] = not on
+			pid, y = self.places[mesh]
+			o = Property.CAccess(pid, DI.T_SGP3DOBJECT)
+			o.Lock()
+			o.Position.y = y - (0, 20)[not on]
+			o.Unlock()
 
 
 	def Light(self, name) :
@@ -159,20 +216,13 @@ class Club :
 		return pid
 
 
-	def Crowd(self, count) :
+	def Crowd(self) :
 		random.seed(5)
-		spots = []
-		for tries in range(2000) :
-			x, z = random.uniform(-6.3, 6.3), random.uniform(-4.8, 5.8)
-			if min([ 99 ] + [ (x - a) ** 2 + (z - b) ** 2 for a, b in spots ]) > 1.7 :
-				spots.append((x, z))
-			if len(spots) == count :
-				break
-		for x, z in spots :
-			# most look at the stage (north)
-			self.AddDancer(x, 0, z, random.uniform(-0.9, 0.9), random.choice(BODIES), "")
-		self.AddDancer(0, 1.2, -10.6, math.pi, "Body_CombatSuit", "DJ")
-		self.AddDancer(16.6, 0, 2, -math.pi / 2, "Body_Medic", "BAR")
+		for x, y, z, way, what in GUESTS :
+			body = random.choice(BODIES)
+			if what :
+				body = { "DJ" : "Body_CombatSuit", "BAR" : "Body_Medic", "STAFF" : "Body_Swat", "QUEUE" : body }[what]
+			self.AddDancer(x, y, z, way, body, what)
 		LOG("NIGHTCLUB: %d guests" % len(self.dancers))
 
 
@@ -181,12 +231,13 @@ class Club :
 			if now < d[1] :
 				continue
 			d[1] = now + random.uniform(11000, 14000)
-			moves = { "DJ" : "AHIC", "BAR" : "HIHI" }.get(d[2], DANCES)
+			moves = { "DJ" : "AHIC", "BAR" : "HIHI", "STAFF" : "I", "QUEUE" : "HI" }.get(d[2], DANCES)
 			if not d[2] and random.random() < 0.08 :
 				moves = "J"			# breakdance
-			moves = [ m for m in moves if m not in d[3] ]
-			if not moves :
+			if d[2] == "STAFF" and random.random() < 0.7 :
 				continue
+			if len(moves) > 3 :
+				moves = [ m for m in moves if m not in d[3] ] or moves
 			key = random.choice(moves)
 			d[3] = d[3][-2:] + key
 			s = Property.CAccess(d[0])
@@ -198,40 +249,69 @@ class Club :
 			s.Unlock()
 
 
-	def Inside(self, x, z) :
-		return abs(x - self.x) < HALF_X + 0.02 and abs(z - self.z) < HALF_Z + 0.02
-
-
-	def Tick(self, now, x, z) :
-		# x, z: where the player looks from
-		beat = now / BEAT
-		b = beat % 1.0
-		pulse = 1.0 - 0.6 * b
+	def Lights(self, zone, beat) :
+		# The game has 8 real lights in all, so all of the club's go to the room the player is in.
+		# x, y, z, colour, brightness, reach
+		pulse = 1.0 - 0.6 * (beat % 1.0)
 		bar = int(beat / 4)
-		for i in range(LIGHTS - 1) :
-			a = beat / 16 * 2 * math.pi + i * math.pi / 2
-			self.SetLight(self.lights[i], 9 * math.cos(a), 5.5, 8 * math.sin(a), Hue(bar * 0.27 + i * 0.25), 1.3 * pulse, 14)
-		# the last one belongs to the fire: flames every 2 bars (same formula as Effects/ncfr.txt)
-		f = (beat / 8 + 0.5) % 1.0
-		if f < 0.2 :
-			self.SetLight(self.lights[-1], 0, 4, -6, 0xff8830, 3.0 * (1 - f / 0.2), 22)
-		else :
-			self.SetLight(self.lights[-1], 0, 6.5, -11, Hue(bar * 0.27 + 0.6), 0.9 * pulse, 12)
-		inside = self.Inside(x, z)
-		self.music.Tick(now, inside, 10 * math.hypot(max(0, abs(x - self.x) - HALF_X), max(0, abs(z - self.z) - HALF_Z)))
+		slow = beat / 64.0
+		turn = [ beat / 16 * 2 * math.pi + i * math.pi / 2 for i in range(4) ]
+		if zone == "hall" :
+			l = [ (9 * math.cos(turn[i]), 5.5, 8 * math.sin(turn[i]), Hue(bar * 0.27 + i * 0.25), 1.3 * pulse, 14) for i in range(4) ]
+			# flames every 2 bars (same formula as Effects/ncfr.txt)
+			f = (beat / 8 + 0.5) % 1.0
+			if f < 0.2 :
+				return l + [ (0, 4, -6, 0xff8830, 3.0 * (1 - f / 0.2), 22) ]
+			return l + [ (0, 6.5, -11, Hue(bar * 0.27 + 0.6), 0.9 * pulse, 12) ]
+		if zone == "tunnel" :
+			l = [ (0, 2.6, z, Hue(slow + z * 0.075), 1.1, 6) for z in (17, 21.5, 26) ]
+			return l + [ (0, 5, 6, Hue(bar * 0.27), 1.3 * pulse, 14), (0, 3.6, 34, 0xb060ff, 1.0, 9) ]
+		if zone == "foyer" :
+			return [ (-8, 3.4, 34, 0xc070ff, 1.1, 10), (2, 3.6, 36.4, 0xffb070, 1.2, 9), (11, 3.4, 34, 0xc070ff, 1.0, 10),
+				(18, 4, 34, 0xff60a0, 1.0, 8), (0, 2.6, 26, Hue(slow), 1.1, 7) ]
+		if zone == "landing" :
+			return [ (14.5, 8.6, 18, 0x60a0ff, 1.1, 9), (14.5, 8.6, 27, 0xff60c0, 1.1, 9), (14.5, 8.6, 36, 0x60a0ff, 1.1, 9),
+				(5, 8, 28, Hue(bar * 0.27), 1.2 * pulse, 11), (14.5, 7, 10, Hue(bar * 0.27 + 0.5), 1.2 * pulse, 12) ]
+		if zone == "bar" :
+			l = [ (1.5 + 6 * math.cos(turn[i]), 8.4, 28 + 5 * math.sin(turn[i]), Hue(bar * 0.27 + i * 0.25), 1.2 * pulse, 9) for i in range(4) ]
+			return l + [ (1.5, 7.5, 21.5, 0x50ffb0, 1.0 * pulse, 8) ]
+		if zone == "roof" :
+			return [ (-8, 13.6, 26, 0xffb070, 1.8, 15), (8, 13.6, 26, 0xffa0c0, 1.8, 15), (0, 13.6, 35, 0xffb070, 1.7, 15),
+				(0, 13, 18, Hue(bar * 0.27), 1.3 * pulse, 10), (-17, 12.6, 29, 0xff80ff, 1.0, 8) ]
+		return [ (0, 3.0, 47.5, 0xffd0a0, 1.3, 9), (-12.5, 1.5, 45.5, 0x9050ff, 1.5, 11), (12.5, 1.5, 45.5, 0x9050ff, 1.5, 11),
+			(0, 7.5, 47.5, Hue(beat / 64 + 0.9), 1.2, 12), (0, 3, 34, 0xff90d0, 1.2, 10) ]
+
+
+	def Tick(self, now, x, y, z) :
+		# x, y, z: where the player looks from
+		x, y, z = (x - self.x) * 10, (y - self.y) * 10, (z - self.z) * 10
+		beat = now / BEAT
+		zone = Zone(x, y, z)
+		self.music.Tick(now, zone, x, y, z)
+		for pid, l in zip(self.lights, self.Lights(zone, beat)) :
+			self.SetLight(pid, *l)
+		inside = zone in ("hall", "tunnel", "bar")
+		if zone != self.zone :
+			LOG("NIGHTCLUB: player in %s" % zone)
+			self.zone = zone
+			self.Show(zone)
 		if inside != self.inside :
 			self.inside = inside
 			c = Property.CAccess(self.config)
 			c.Lock()
 			c.RenderWeather = (1, 0)[inside]	# off: no sky
 			c.Unlock()
-			LOG("NIGHTCLUB: player %s" % ("outside", "inside")[inside])
 		if inside :
 			# the two suns light the people
-			for pid, h, v in ((self.sun, 0.0, 0.85 * pulse), (self.sun2, 0.45, 0.55)) :
+			bar = int(beat / 4)
+			if zone in ("hall", "bar") :
+				a, b = Hue(bar * 0.27, 0.85 - 0.5 * (beat % 1.0)), Hue(bar * 0.27 + 0.45, 0.55)
+			else :
+				a, b = Hue(beat / 64, 0.6), Hue(beat / 64 + 0.4, 0.5)
+			for pid, colour in ((self.sun, a), (self.sun2, b)) :
 				s = Property.CAccess(pid, DI.T_LIGHT)
 				s.Lock()
-				s.Diffuse = Hue(bar * 0.27 + h, v)
+				s.Diffuse = colour
 				s.Ambient = 0x0c0a12
 				s.Unlock()
 		self.Dance(now)

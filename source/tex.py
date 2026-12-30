@@ -114,33 +114,55 @@ def wall_b(i, t, beat):
     return np.clip(c + bar[..., None] * np.array([.5, .9, 1]) * .8, 0, 1) * led[..., None]
 
 
-# ---- the dance floor: 14 x 12 tiles ----------------------------------------------------------
-TX, TY = 14, 12
-gx, gy = (X + .5) / N * TX, (Y + .5) / N * TY
-ix, iy = gx.astype(int), gy.astype(int)
-edge = np.minimum(np.minimum(gx % 1, 1 - gx % 1), np.minimum(gy % 1, 1 - gy % 1))
-tile = np.clip((edge - .05) * 14, 0, 1) * (.72 + .28 * np.clip(edge * 2.4, 0, 1))
-cr = np.hypot(ix - 6.5, iy - 5.5)
-rnd = rng.random((8, TY, TX))
+# ---- the round dance floor: 7 rings of tiles --------------------------------------------------
+rr = np.hypot(U, V) * 7
+ring = np.minimum(rr.astype(int), 7)
+count = np.array([4, 12, 12, 24, 24, 48, 48, 48])[ring]         # tiles in each ring
+turn = np.arctan2(U, -V) / TAU % 1
+gs = turn * count
+sec = gs.astype(int)
+wide = np.maximum(rr, .3) * TAU / count                         # of a tile, in rings
+edge = np.minimum(np.minimum(rr % 1, 1 - rr % 1), np.minimum(gs % 1, 1 - gs % 1) * wide)
+tile = np.clip((edge - .04) * 16, 0, 1) * (.72 + .28 * np.clip(edge * 2.4, 0, 1)) * (rr < 7)
+rnd = rng.random((8, 8, 48))
 
 
 def floor_c(i, t, beat):
     b = beat % 1
     k = int(beat)
     if k in (0, 1, 2):                                    # rings running out
-        h, v = .6 + cr * .05 - t * 2, np.clip(np.sin(TAU * (cr / 5 - beat)) * 1.6, 0, 1)
+        h, v = .6 + ring * .05 - t * 2, np.clip(np.sin(TAU * (ring / 5 - beat)) * 1.6, 0, 1)
     elif k == 3:                                          # chequers
-        h, v = np.full(cr.shape, .93), ((ix + iy + int(b * 4)) % 2) * (1 - .4 * b)
-    elif k in (4, 5):                                     # stripes in a rainbow
-        h, v = (ix + iy) / 13.0 + t * 2, .35 + .65 * ((ix + iy - int(beat * 8)) % 4 == 0)
-    elif k == 6:                                          # cross
-        w = int(b * 7)
-        h, v = np.full(cr.shape, .5), ((np.abs(ix - 6.5) < w) ^ (np.abs(iy - 5.5) < w)) * 1.0
+        h, v = np.full(rr.shape, .93), ((ring + sec + int(b * 4)) % 2) * (1 - .4 * b)
+    elif k in (4, 5):                                     # a rainbow in spiral arms
+        a = (turn * 24).astype(int)
+        h, v = a / 24.0 + t * 2, .3 + .7 * ((a + ring - int(beat * 8)) % 4 == 0)
+    elif k == 6:                                          # six searchlights going round
+        h, v = np.full(rr.shape, .5), (((turn * 24).astype(int) + int(b * 8)) % 4 == 0) * 1.0
     else:                                                 # random blinking
-        r = rnd[int(b * 8)]
-        h, v = r[iy, ix] * 3, (r[iy, ix] > .45) * 1.0
-    c = hsv(h, 1, .05 + .95 * v)
-    return c * tile[..., None]
+        q = rnd[int(b * 8)][ring, sec]
+        h, v = q * 3, (q > .45) * 1.0
+    return hsv(h, 1, .05 + .95 * v) * tile[..., None]
+
+
+# ---- The Loading Bar's screen: never gets past 99 % -------------------------------------------
+def load_e(i, t, beat):
+    im = Image.new('RGB', (N * 4, N * 2), (4, 9, 7))
+    d = ImageDraw.Draw(im)
+    b = beat % 1
+    p = min(99, int(130 * t))
+    for k in range(18):                                   # map lines
+        d.line([(k * 64 - (i * 4) % 64, 0), (k * 64 - (i * 4) % 64, 512)], fill=(8, 34, 26), width=2)
+        d.line([(0, k * 64), (1024, k * 64)], fill=(8, 34, 26), width=2)
+    d.text((512, 120), 'LOADING' + '.' * (int(beat * 2) % 4), font=font(150), fill=(210, 255, 225), anchor='mm')
+    d.rectangle([90, 235, 934, 325], outline=(120, 255, 190), width=7)
+    c = (255, 90, 40) if p == 99 and int(beat * 4) % 2 else (60, 255, 150)
+    for k in range(int(p * 26 / 100) + 1):
+        d.rectangle([106 + k * 31.4, 250, 130 + k * 31.4, 310], fill=c)
+    d.text((512, 375), '%d %%' % p, font=font(80), fill=c, anchor='mm')
+    d.text((512, 460), 'TIP: DRINK WATER' if beat < 4 else 'ALMOST THERE', font=font(62), fill=(150, 190, 170), anchor='mm')
+    a = np.asarray(im.resize((N, N), Image.LANCZOS)) / 255.0
+    return np.clip(a * (.75 + .35 * (1 - b)), 0, 1) * led[..., None]
 
 
 # ---- equaliser pillars -----------------------------------------------------------------------
@@ -184,6 +206,7 @@ def main():
     sheet('nc_NOMIP_wall', wall_a)
     sheet('nc_NOMIP_move', wall_b)
     sheet('nc_NOMIP_floor', floor_c)
+    sheet('nc_NOMIP_load', load_e)
     sheet('nc_NOMIP_eq', eq_d)
 
     # light shapes; alpha is only there to put them in the see-through pass
@@ -224,15 +247,23 @@ def main():
         fo = font(px)
         bb = dr.textbbox((0, 0), text, font=fo)
         at = ((w - bb[2] - bb[0]) / 2, (h - bb[3] - bb[1]) / 2)
-        dr.text(at, text, font=fo, fill=0, stroke_width=5, stroke_fill=255)
+        small = h < 100
+        dr.text(at, text, font=fo, fill=255 if small else 0, stroke_width=0 if small else 5, stroke_fill=255)
         inner = Image.new('L', (w, h))
         ImageDraw.Draw(inner).text(at, text, font=fo, fill=60)
         a = np.asarray(im) / 255.0
-        halo = np.asarray(im.filter(ImageFilter.GaussianBlur(14))) / 255.0 * .9
+        halo = np.asarray(im.filter(ImageFilter.GaussianBlur(7 if small else 14))) / 255.0 * (.45 if small else .9)
         a = np.clip(np.maximum(a, np.asarray(inner) / 255.0) + halo, 0, 1)
         tga(name, a[..., None] * np.array(tint) * 255, a * 255)
     sign('nc_sign', 'CLUB S\u00d6LDNER', 1024, 256, 170)
     sign('nc_bar', 'BAR', 256, 128, 100)
+    sign('nc_sgmain', '\u2191  MAIN STAGE  \u2191', 512, 64, 40)
+    sign('nc_sgup', '\u2191  LOADING BAR + ROOF', 512, 64, 40)
+    sign('nc_sgtick', 'TICKETS', 256, 64, 46)
+    sign('nc_sgload', 'THE LOADING BAR', 512, 64, 50)
+    sign('nc_sgbalc', '\u2191  BALCONY', 256, 64, 44)
+    sign('nc_sgroof', 'ROOFTOP', 256, 64, 50)
+    tga('nc_black', np.full((16, 16, 3), 34.0))
 
     # surfaces (lit by the real lights, so no light in them)
     n1, n2 = noise(seed=21, octaves=6), noise(seed=22, octaves=6)
@@ -254,10 +285,7 @@ def main():
     dr.rectangle([0, 0, N, 26], fill=(150, 154, 160))
     dr.rectangle([0, N - 27, N, N], fill=(150, 154, 160))
     tga('nc_truss', np.asarray(trussim))
-    ball = np.zeros((N, N))
-    ball[:] = .35 + .65 * rng.random((32, 32)).repeat(8, 0).repeat(8, 1)
-    ball *= ((X % 8 > 0) & (Y % 8 > 0)) * .8 + .2
-    tga('nc_ball', grey(ball, (.95, .97, 1)))
+    tga('nc_ball', grey(np.clip((1 - np.maximum(np.abs(U), np.abs(V))) * 14, .12, .8), (.95, .97, 1)))
     bot = Image.new('RGB', (512, 128), (9, 6, 12))
     dr = ImageDraw.Draw(bot)
     r2 = np.random.default_rng(4)

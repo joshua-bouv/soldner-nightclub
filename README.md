@@ -2,13 +2,14 @@
 
 ![Club Söldner](preview.png)
 
-A single-player nightclub. You start outside the door; walk in.
+A single-player nightclub on three levels, with 51 guests. You start in the street; walk in.
 
-- Lasers, moving spotlights, a disco ball, haze and CO2 jets.
-- Flame and spark machines on the stage.
-- A flashing dancefloor, a video wall, and six screens that turn and move up and down.
-- A DJ, a barman and 22 dancing soldiers.
-- A mix of two of the game's own tracks, `ambience1` and `secretwarstheme`. The lights follow the beat. From outside you hear it muffled through the wall.
+- **Main hall**: through the foyer and a round tunnel of light. Lasers, moving spotlights, a spinning mirror ball, haze, CO2 jets, flames and sparks, a round flashing dancefloor, and a curved wall of eight LED panels that turn and move together.
+- **Balcony**: over the main hall, up the stairs from the dancefloor or from the first floor.
+- **The Loading Bar**: first floor, up the stairs in the foyer. Its own stage, bar and dancefloor.
+- **Rooftop**: up the next stairs. An open-air stage and bar.
+
+Every room plays its own music, all of it from the game: `ambience1` and `secretwarstheme` in the main hall, the loading screen's `Dyn_MapLoad` (sped up) in The Loading Bar and `pxmf_credits` on the roof. The lights follow the beat, except on the roof.
 
 ## Install
 

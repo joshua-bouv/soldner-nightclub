@@ -1,6 +1,6 @@
 """Makes the meshes and shaders in Content, then packs Content into nightclub.pak. python build.py
 Textures: tex.py (needs numpy and Pillow). Music: music.py. A new mesh or texture also needs its line in
-MeshInfo.xml or TextureMaterialType.xml, and the number of nc_solid meshes is SOLIDS in NightClub.py."""
+MeshInfo.xml or TextureMaterialType.xml."""
 import os
 import lib, club, shaders, wingspak
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -12,6 +12,14 @@ for name, make in club.MESHES.items():
 for name, text in shaders.SHADERS.items():
     with open(os.path.join(EFFECTS, name + '.txt'), 'wb') as f:
         f.write(text.encode('ascii'))
+
+row = lambda t: '(' + ', '.join('%.4g' % v if isinstance(v, (int, float)) else '"%s"' % v for v in t) + ')'
+table = '# made by build.py, all in metres from the middle of the main hall\n# mesh, place\nPARTS = [\n%s]\n' % ''.join(
+    '\t("%s", %s),\n' % (m, row(club.PLACES.get(m, (0, 0, 0)))) for m in club.MESHES if m != 'nc_box')
+table += '# unseen boxes people bump into: middle, size, rotation\nSOLIDS = [\n%s]\n' % ''.join('\t(%s, %s, %s),\n' % tuple(row(t) for t in b) for b in club.solids)
+table += '# place, heading, what they do\nGUESTS = [\n%s]\n' % ''.join('\t%s,\n' % row(g) for g in club.guests())
+with open(os.path.join(REPO, 'Content', 'Data', 'Scripts', 'NightClubData.py'), 'wb') as f:
+    f.write(table.replace('\n', '\r\n').encode('ascii'))
 
 files = {}
 for folder, _, names in os.walk(os.path.join(REPO, 'Content')):

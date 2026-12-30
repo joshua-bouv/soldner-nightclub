@@ -1072,50 +1072,32 @@
 	<_werbetafel01 sShadow="decal" bBlockLineOfSight="true" bStone="false" bMinimalFrame="false" fResistance="30"/>
 	<_schiffswrack sShadow="decal" bBlockLineOfSight="true" bStone="false" bMinimalFrame="false" fResistance="1000"/>
 	<_nc_shell sShadow="none" bBlockLineOfSight="false" bStone="false" bMinimalFrame="false" fResistance="60"/>
+	<_nc_front sShadow="none" bBlockLineOfSight="false" bStone="false" bMinimalFrame="false" fResistance="60"/>
 	<_nc_rig sShadow="none" bBlockLineOfSight="false" bStone="false" bMinimalFrame="false" fResistance="60"/>
 	<_nc_screens sShadow="none" bBlockLineOfSight="false" bStone="false" bMinimalFrame="false" fResistance="60"/>
 	<_nc_moving sShadow="none" bBlockLineOfSight="false" bStone="false" bMinimalFrame="false" fResistance="60"/>
+	<_nc_ball sShadow="none" bBlockLineOfSight="false" bStone="false" bMinimalFrame="false" fResistance="60"/>
 	<_nc_neon sShadow="none" bBlockLineOfSight="false" bStone="false" bMinimalFrame="false" fResistance="60"/>
-	<_nc_solid0 sShadow="none" bBlockLineOfSight="false" bStone="false" bMinimalFrame="false" fResistance="60"/>
-	<_nc_solid1 sShadow="none" bBlockLineOfSight="false" bStone="false" bMinimalFrame="false" fResistance="60"/>
-	<_nc_solid2 sShadow="none" bBlockLineOfSight="false" bStone="false" bMinimalFrame="false" fResistance="60"/>
-	<_nc_solid3 sShadow="none" bBlockLineOfSight="false" bStone="false" bMinimalFrame="false" fResistance="60"/>
-	<_nc_solid4 sShadow="none" bBlockLineOfSight="false" bStone="false" bMinimalFrame="false" fResistance="60"/>
-	<_nc_solid5 sShadow="none" bBlockLineOfSight="false" bStone="false" bMinimalFrame="false" fResistance="60"/>
-	<_nc_solid6 sShadow="none" bBlockLineOfSight="false" bStone="false" bMinimalFrame="false" fResistance="60"/>
-	<_nc_solid7 sShadow="none" bBlockLineOfSight="false" bStone="false" bMinimalFrame="false" fResistance="60"/>
-	<_nc_solid8 sShadow="none" bBlockLineOfSight="false" bStone="false" bMinimalFrame="false" fResistance="60"/>
-	<_nc_solid9 sShadow="none" bBlockLineOfSight="false" bStone="false" bMinimalFrame="false" fResistance="60"/>
-	<_nc_solid10 sShadow="none" bBlockLineOfSight="false" bStone="false" bMinimalFrame="false" fResistance="60"/>
-	<_nc_solid11 sShadow="none" bBlockLineOfSight="false" bStone="false" bMinimalFrame="false" fResistance="60"/>
-	<_nc_solid12 sShadow="none" bBlockLineOfSight="false" bStone="false" bMinimalFrame="false" fResistance="60"/>
-	<_nc_solid13 sShadow="none" bBlockLineOfSight="false" bStone="false" bMinimalFrame="false" fResistance="60"/>
-	<_nc_solid14 sShadow="none" bBlockLineOfSight="false" bStone="false" bMinimalFrame="false" fResistance="60"/>
-	<_nc_solid15 sShadow="none" bBlockLineOfSight="false" bStone="false" bMinimalFrame="false" fResistance="60"/>
-	<_nc_solid16 sShadow="none" bBlockLineOfSight="false" bStone="false" bMinimalFrame="false" fResistance="60"/>
-	<_nc_solid17 sShadow="none" bBlockLineOfSight="false" bStone="false" bMinimalFrame="false" fResistance="60"/>
-	<_nc_solid18 sShadow="none" bBlockLineOfSight="false" bStone="false" bMinimalFrame="false" fResistance="60"/>
-	<_nc_solid19 sShadow="none" bBlockLineOfSight="false" bStone="false" bMinimalFrame="false" fResistance="60"/>
-	<_nc_solid20 sShadow="none" bBlockLineOfSight="false" bStone="false" bMinimalFrame="false" fResistance="60"/>
-	<_nc_solid21 sShadow="none" bBlockLineOfSight="false" bStone="false" bMinimalFrame="false" fResistance="60"/>
-	<_nc_solid22 sShadow="none" bBlockLineOfSight="false" bStone="false" bMinimalFrame="false" fResistance="60"/>
-	<_nc_solid23 sShadow="none" bBlockLineOfSight="false" bStone="false" bMinimalFrame="false" fResistance="60"/>
-	<_nc_solid24 sShadow="none" bBlockLineOfSight="false" bStone="false" bMinimalFrame="false" fResistance="60"/>
-	<_nc_solid25 sShadow="none" bBlockLineOfSight="false" bStone="false" bMinimalFrame="false" fResistance="60"/>
-	<_nc_solid26 sShadow="none" bBlockLineOfSight="false" bStone="false" bMinimalFrame="false" fResistance="60"/>
-	<_nc_solid27 sShadow="none" bBlockLineOfSight="false" bStone="false" bMinimalFrame="false" fResistance="60"/>
-	<_nc_solid28 sShadow="none" bBlockLineOfSight="false" bStone="false" bMinimalFrame="false" fResistance="60"/>
-	<_nc_solid29 sShadow="none" bBlockLineOfSight="false" bStone="false" bMinimalFrame="false" fResistance="60"/>
-	<_nc_solid30 sShadow="none" bBlockLineOfSight="false" bStone="false" bMinimalFrame="false" fResistance="60"/>
-	<_nc_solid31 sShadow="none" bBlockLineOfSight="false" bStone="false" bMinimalFrame="false" fResistance="60"/>
-	<_nc_solid32 sShadow="none" bBlockLineOfSight="false" bStone="false" bMinimalFrame="false" fResistance="60"/>
+	<_nc_signs sShadow="none" bBlockLineOfSight="false" bStone="false" bMinimalFrame="false" fResistance="60"/>
+	<_nc_roof sShadow="none" bBlockLineOfSight="false" bStone="false" bMinimalFrame="false" fResistance="60"/>
+	<_nc_night sShadow="none" bBlockLineOfSight="false" bStone="false" bMinimalFrame="false" fResistance="60"/>
+	<_nc_box sShadow="none" bBlockLineOfSight="false" bStone="false" bMinimalFrame="false" fResistance="60"/>
 	<_nc_beam sShadow="none" bBlockLineOfSight="false" bStone="false" bMinimalFrame="false" fResistance="60"/>
 	<_nc_spot sShadow="none" bBlockLineOfSight="false" bStone="false" bMinimalFrame="false" fResistance="60"/>
 	<_nc_glow sShadow="none" bBlockLineOfSight="false" bStone="false" bMinimalFrame="false" fResistance="60"/>
 	<_nc_laser sShadow="none" bBlockLineOfSight="false" bStone="false" bMinimalFrame="false" fResistance="60"/>
 	<_nc_dots sShadow="none" bBlockLineOfSight="false" bStone="false" bMinimalFrame="false" fResistance="60"/>
+	<_nc_b_beam sShadow="none" bBlockLineOfSight="false" bStone="false" bMinimalFrame="false" fResistance="60"/>
+	<_nc_b_spot sShadow="none" bBlockLineOfSight="false" bStone="false" bMinimalFrame="false" fResistance="60"/>
+	<_nc_b_glow sShadow="none" bBlockLineOfSight="false" bStone="false" bMinimalFrame="false" fResistance="60"/>
+	<_nc_b_laser sShadow="none" bBlockLineOfSight="false" bStone="false" bMinimalFrame="false" fResistance="60"/>
+	<_nc_r_beam sShadow="none" bBlockLineOfSight="false" bStone="false" bMinimalFrame="false" fResistance="60"/>
+	<_nc_r_spot sShadow="none" bBlockLineOfSight="false" bStone="false" bMinimalFrame="false" fResistance="60"/>
+	<_nc_r_glow sShadow="none" bBlockLineOfSight="false" bStone="false" bMinimalFrame="false" fResistance="60"/>
 	<_nc_haze sShadow="none" bBlockLineOfSight="false" bStone="false" bMinimalFrame="false" fResistance="60"/>
 	<_nc_co2 sShadow="none" bBlockLineOfSight="false" bStone="false" bMinimalFrame="false" fResistance="60"/>
 	<_nc_flame sShadow="none" bBlockLineOfSight="false" bStone="false" bMinimalFrame="false" fResistance="60"/>
 	<_nc_spark sShadow="none" bBlockLineOfSight="false" bStone="false" bMinimalFrame="false" fResistance="60"/>
+	<_nc_b_haze sShadow="none" bBlockLineOfSight="false" bStone="false" bMinimalFrame="false" fResistance="60"/>
+	<_nc_r_flame sShadow="none" bBlockLineOfSight="false" bStone="false" bMinimalFrame="false" fResistance="60"/>
 </XML>

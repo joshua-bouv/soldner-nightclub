@@ -7,7 +7,6 @@ import Common, GamePlay, NightClub
 
 MAP = "Siberia_nightclub"
 CLUB = (257696.0, 194863.5)
-CROWD = 22
 
 
 class NightClubMission(BaseMission) :
@@ -37,14 +36,14 @@ class NightClubMission(BaseMission) :
 		info.Configure()
 		Common.SetDaytime(23, 30)
 		self.club = NightClub.Club(CLUB[0], CLUB[1], area[0], area[1])
-		self.club.Crowd(CROWD)
+		self.club.Crowd()
 		self.gamemain = Common.CreateGameMain(Net.localClient, "Player", 1)
 		Common.CreateGameMainAdditionals(self.gamemain)
 		self.RespawnPlayer()		# last: the view goes to the newest soldier
 		return 0
 
 	def RespawnPlayer(self) :
-		x, z = CLUB[0], CLUB[1] + 2.6		# in front of the door
+		x, z = CLUB[0], CLUB[1] + 5.6		# in the street, in front of the door
 		Common.RespawnPlayer(self.gamemain, Vector3(x, sgp.HeightAt(x, z), z), 0)
 		GamePlay.NominateCommander(self.gamemain)
 
@@ -56,7 +55,7 @@ class NightClubMission(BaseMission) :
 			LOG("NIGHTCLUB: started")
 		if self.club :
 			p = Property.CAccess(Camera.PID()).Position
-			self.club.Tick(gametime, p.x, p.z)
+			self.club.Tick(gametime, p.x, p.y, p.z)
 #TEST
 
 

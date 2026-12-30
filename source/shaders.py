@@ -252,17 +252,17 @@ SHEET = '''
 SHC = {10: (BPS / 8, 64.0, 0.125, 0.0625)}
 SHADERS['ncsc'] = effect(SHEET + '\tmov oD0, v3.y\n\tm4x4 oPos, v0, c0\n', SHC, SOLID, mip='None')
 
-# ---- moving screens: go up and down and turn about their own upright axis (uv2 = pivot x, phase)
-SHADERS['ncmv'] = effect(SHEET.replace('v3.x', 'v3.y') + '''
+# ---- LED blades: turn about their own upright axis and go up and down (uv2 = pivot x, place in the wave).
+# Both are the cube of a sine: most of the time the blades stand as one flat screen, then a wave runs through
+SHADERS['ncmv'] = effect(SHEET.replace('	add r0.x, r0.x, v3.x\n', '') + '''
 	mov r0, c8.x
 	mul r0.xy, r0, c11.xy
 	add r0.xy, r0, v3.y
-	mov r2, r0
-	add r2.x, r2.x, c11.z
-	mov r2.y, r2.x
-''' + sine('r0', 'r1') + sine('r2', 'r1') + '''
-	// r0.x turns -1..1 slowly; angle in turns = 0.5 * that, then sine and cosine of it
-	mul r3.x, r0.x, c12.x
+''' + sine('r0', 'r1') + '''
+	mul r2.xy, r0, r0
+	mul r0.xy, r0, r2
+	mul r3.x, r0.x, c13.x
+	mad r3.x, v3.x, c11.w, r3.x
 	add r3.y, r3.x, c11.z
 ''' + sine('r3', 'r1') + '''
 	mov r4, v0
@@ -271,15 +271,56 @@ SHADERS['ncmv'] = effect(SHEET.replace('v3.x', 'v3.y') + '''
 	mul r6.x, r4.x, -r3.y
 	mul r6.z, r4.x, r3.x
 	mad r6.x, r4.z, r3.x, r6.x
-	mad r6.z, r4.z, r3.y, r6.z
+	mad r6.z, r4.z, -r3.y, r6.z
 	add r4.x, r6.x, r5.x
-	mov r4.z, r6.z
-	mad r4.y, r0.y, c12.y, r4.y
+	mul r5.y, r5.x, r5.x
+	mad r4.z, r5.y, c13.w, r6.z
+	mad r4.y, r0.y, c13.y, r4.y
 	mov r4.w, c9.y
 	m4x4 oPos, r4, c0
-	mov oD0, c12.z
-''', {**SHC, 11: (0.0333333, 0.0666667, 0.25, 0), 12: (0.5, 0.11, 0.62, 0)}, SOLID, mip='None').replace(
-    'VertexShaderConstant[12] = <EyePosition>;', '')
+	mov oD0, c13.z
+''', {**SHC, 11: (BPS / 64, BPS / 32, 0.25, 0.079), 13: (0.5, 0.055, 0.62, 0.25)}, SOLID, mip='None')
+
+# ---- mirror ball round its own middle: every mirror flashes when it faces one of the lamps (uv2.x = its colour)
+SPIN = 0.05                                 # turns a second, the spots on the walls go round with it
+SHADERS['ncbl'] = effect('''
+	mov r0, c8.x
+	mul r0.x, r0.x, c10.x
+	add r0.y, r0.x, c10.y
+''' + sine('r0', 'r1') + '''
+	mul r4.x, v0.x, -r0.y
+	mul r4.z, v0.x, -r0.x
+	mov r5, v0
+	mad r4.x, r5.z, r0.x, r4.x
+	mad r4.z, r5.z, -r0.y, r4.z
+	mov r4.y, r5.y
+	mov r4.w, c9.y
+	mul r3.x, v1.x, -r0.y
+	mul r3.z, v1.x, -r0.x
+	mov r5, v1
+	mad r3.x, r5.z, r0.x, r3.x
+	mad r3.z, r5.z, -r0.y, r3.z
+	mov r3.y, r5.y
+''' + OUT + '''	mov oT0, v2
+	dp3 r6.x, r3, c11
+	dp3 r6.y, r3, c13
+	dp3 r6.z, r3, c14
+	max r6.xyz, r6, c21.z
+	mul r6.xyz, r6, r6
+	mul r6.xyz, r6, r6
+	mul r6.xyz, r6, r6
+	mul r6.xyz, r6, r6
+	add r11.x, r6.x, r6.y
+	add r11.x, r11.x, r6.z
+''' + hue('v3.x') + '''
+	add r9.xyz, r9, c9.x
+	mul r9.xyz, r9, r11.x
+	max r7.x, r3.y, c21.z
+	mad r9.xyz, r7.x, c15.w, r9
+	add r9.xyz, r9, c15
+	mov r9.w, c9.y
+	mov oD0, r9
+''', {10: (SPIN, 0.25, 0, 0), 11: (0.6, 0.2, 0.775, 0), 13: (-0.8, 0.35, 0.487, 0), 14: (0.1, -0.35, 0.93, 0), 15: (.06, .065, .085, .10)}, SOLID)
 
 # ---- light beams ----------------------------------------------------------------------------
 BEAM = '''
@@ -381,7 +422,7 @@ SHADERS['ncmb'] = effect('''
 	mov r4.w, c9.y
 	mov r7.x, c13.z
 ''' + BILL + OUT + CORNERUV + hue('v3.x') + '\tmad oD0, r9, c13.w, c13.w\n',
-    {10: (1.985, 0.185, 1.335, 0), 11: (-1.985, -0.695, -1.435, 0), 13: (0.02, 0.25, 0.0125, 0.36)})
+    {10: (1.985, 0.185, 1.335, 0), 11: (-1.985, -0.695, -1.435, 0), 13: (SPIN, 0.25, 0.0125, 0.36)})
 
 # ---- soft glow of a lamp (uv2 = hue, size) ---------------------------------------------------
 SHADERS['ncgl'] = effect('''
