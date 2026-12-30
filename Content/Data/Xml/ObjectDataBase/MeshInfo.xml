@@ -1086,6 +1086,7 @@
 	<_nc_spot sShadow="none" bBlockLineOfSight="false" bStone="false" bMinimalFrame="false" fResistance="60"/>
 	<_nc_glow sShadow="none" bBlockLineOfSight="false" bStone="false" bMinimalFrame="false" fResistance="60"/>
 	<_nc_laser sShadow="none" bBlockLineOfSight="false" bStone="false" bMinimalFrame="false" fResistance="60"/>
+	<_nc_blinder sShadow="none" bBlockLineOfSight="false" bStone="false" bMinimalFrame="false" fResistance="60"/>
 	<_nc_dots sShadow="none" bBlockLineOfSight="false" bStone="false" bMinimalFrame="false" fResistance="60"/>
 	<_nc_b_beam sShadow="none" bBlockLineOfSight="false" bStone="false" bMinimalFrame="false" fResistance="60"/>
 	<_nc_b_spot sShadow="none" bBlockLineOfSight="false" bStone="false" bMinimalFrame="false" fResistance="60"/>
@@ -1100,4 +1101,6 @@
 	<_nc_spark sShadow="none" bBlockLineOfSight="false" bStone="false" bMinimalFrame="false" fResistance="60"/>
 	<_nc_b_haze sShadow="none" bBlockLineOfSight="false" bStone="false" bMinimalFrame="false" fResistance="60"/>
 	<_nc_r_flame sShadow="none" bBlockLineOfSight="false" bStone="false" bMinimalFrame="false" fResistance="60"/>
+	<_nc_confetti sShadow="none" bBlockLineOfSight="false" bStone="false" bMinimalFrame="false" fResistance="60"/>
+	<_nc_fireworks sShadow="none" bBlockLineOfSight="false" bStone="false" bMinimalFrame="false" fResistance="60"/>
 </XML>

@@ -1073,9 +1073,11 @@
 	<_schiffswrack iType="2"/>
 	<_nc_NOMIP_eq iType="11"/>
 	<_nc_NOMIP_floor iType="11"/>
-	<_nc_NOMIP_load iType="11"/>
+	<_nc_NOMIP_loadny iType="11"/>
 	<_nc_NOMIP_move iType="11"/>
+	<_nc_NOMIP_wallny iType="11"/>
 	<_nc_NOMIP_wall iType="11"/>
+	<_nc_NOMIP_load iType="11"/>
 	<_nc_ball iType="11"/>
 	<_nc_bar iType="11"/>
 	<_nc_beam iType="11"/>
@@ -1093,6 +1095,7 @@
 	<_nc_sgbalc iType="11"/>
 	<_nc_sgload iType="11"/>
 	<_nc_sgmain iType="11"/>
+	<_nc_sgny iType="11"/>
 	<_nc_sgroof iType="11"/>
 	<_nc_sgtick iType="11"/>
 	<_nc_sgup iType="11"/>

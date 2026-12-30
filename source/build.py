@@ -1,4 +1,5 @@
-"""Makes the meshes and shaders in Content, then packs Content into nightclub.pak. python build.py
+"""Makes the meshes and shaders in Content, then packs Content into nightclub.pak. python build.py [--plain]
+--plain: without the New Year decorations.
 Textures: tex.py (needs numpy and Pillow). Music: music.py. A new mesh or texture also needs its line in
 MeshInfo.xml or TextureMaterialType.xml."""
 import os
@@ -7,8 +8,12 @@ REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MESHES = os.path.join(REPO, 'Content', 'Art', '3dObj', 'Meshes', 'Misc')
 EFFECTS = os.path.join(REPO, 'Content', 'Data', 'Effects')
 
+assert len(shaders.SHADERS) <= 16      # the game loads 128 effect files at most, its own included
+textures = set()
 for name, make in club.MESHES.items():
-    lib.write_x(os.path.join(MESHES, name + '.x'), make())
+    parts = make()
+    textures |= {p.texture for p in parts}
+    lib.write_x(os.path.join(MESHES, name + '.x'), parts)
 for name, text in shaders.SHADERS.items():
     with open(os.path.join(EFFECTS, name + '.txt'), 'wb') as f:
         f.write(text.encode('ascii'))
@@ -24,6 +29,7 @@ with open(os.path.join(REPO, 'Content', 'Data', 'Scripts', 'NightClubData.py'), 
 files = {}
 for folder, _, names in os.walk(os.path.join(REPO, 'Content')):
     for n in names:
+        if os.path.basename(os.path.dirname(folder)) == 'Textures' and n not in textures: continue
         path = os.path.join(folder, n)
         with open(path, 'rb') as f:
             files['\\' + os.path.relpath(path, REPO).replace(os.sep, '\\')] = f.read()

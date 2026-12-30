@@ -1,12 +1,13 @@
 """The club's geometry: every mesh as a list of Parts. Metres; origin = middle of the main hall at floor level,
 x east, y up, z south. The stage is at the north end (-z); foyer, first floor and roof terrace are south of the hall."""
-import math, random
+import math, random, sys
 from lib import Part
 W, D, H = 20.0, 14.0, 9.0            # inner half width, half depth, height
 HALL = [(-W, 0, -D), (W, H, D)]
 E = .004                             # keeps a picture inside its cell of the sheet
 FULL = ((E, 1 - E), (1 - E, 1 - E), (1 - E, E), (E, E))
 rnd = random.Random(3)
+NEWYEAR = '--plain' not in sys.argv         # signs, confetti, fireworks
 PILLARS = [(-9.5, -3.0), (9.5, -3.0), (-9.5, 6.0), (9.5, 6.0)]
 BALL = (0.0, 7.0, 0.5)
 TAU = 2 * math.pi
@@ -484,7 +485,9 @@ def on(path, x, d=0.0):
 FLAMES = [(x, 1.25, on(STAGE, x) - .35) for x in (-9.5, -5.2, 5.2, 9.5)]
 SPARKS = [(x, 1.25, on(STAGE, x) - .35) for x in (-7.4, -3.2, 3.2, 7.4)]
 CO2 = [(-10.6, 1.3, -8.4), (10.6, 1.3, -8.4)]
+WALLPIC = 'nc_NOMIP_wallny.dds' if NEWYEAR else 'nc_NOMIP_wall.dds'
 BEND = .025                                                 # the LED blades hang in a curve: z = BEND * x * x (ncmv does the same)
+BLINDERS = [(x, 8.55, BLADEZ + BEND * x * x + .42) for x in (-6.4, -3.8, -1.25, 1.25, 3.8, 6.4)]     # on the front of the stage's truss
 FRONT = on(FACADE, 2.4)                                     # the flat piece with the door
 
 
@@ -529,6 +532,7 @@ def shell():
     for s, way in ((-1, '+x'), (1, '-x')):
         plane(wood, 'x', s * 11, -13.9, -7.8, 0, 1.2, s)
         stairs(wood, dark, (s * 13.6, 0, -11.4), way, 2.2, 2.6, 1.2, (0, 0), neon_)
+    solid((-3, 0, -13.9), (3, 1.2, -8))                               # no seam under the DJ
     booth(dark, None, 0, -11.7, 2.55, 1.2, None)
     for s in (-1, 1):
         for y0, y1, w in ((0, 1.3, .9), (1.3, 2.6, .9), (2.6, 3.6, .8), (3.6, 4.6, .8)):
@@ -796,6 +800,8 @@ def rig():
     for i in range(BLADES):
         x = (i - (BLADES - 1) / 2) * BLADEW; z = BLADEZ + BEND * x * x
         dark.box((x - .22, 8.1, z - .26), (x + .22, 8.5, z + .26), .5, (1, 1))
+    for x, y, z in BLINDERS:
+        dark.box((x - .45, y - .24, z - .2), (x + .45, y + .24, z), .5, (1, 1))
     bx, by, bz = BAR0
     sweep(truss, arc(bx, bz + .5, 6.2, 0, 360, 40), -.13, .13, by + 4.15, by + 4.4, .5, .26)
     for x, z in arc(bx, bz + .5, 6.2, 30, 330, 5): pole(dark, x, z, .02, by + 4.4, by + 4.9, 6, 2)
@@ -824,7 +830,7 @@ def screens():
         """facing south (s = 1) or north (-1)"""
         a, b = (x0, x1) if s > 0 else (x1, x0)
         part.quad([(a, y0, z), (b, y0, z), (b, y1, z), (a, y1, z)], FULL, [uv2] * 4)
-    led = Part('nc_NOMIP_wall.dds', 'ncsc', True, 'ledwall')
+    led = Part(WALLPIC, 'ncsc', True, 'ledwall')
     picture(led, LEDWALL[3:24], 1.7, 8.7, (.625, .36))
     side = Part('nc_NOMIP_move.dds', 'ncsc', True, 'side')          # flanking the wall, and the booths' fronts
     for p in (LEDWALL[:4], LEDWALL[23:]): picture(side, p, 1.7, 8.7, (.5, .5))
@@ -833,7 +839,7 @@ def screens():
     disc(floor, *FLOOR[:2], FLOOR[2], .03, (0, .42))
     bx, by, bz = BAR0
     disc(floor, bx, bz + .9, 4.2, by + .03, (.4, .42), 40)
-    load = Part('nc_NOMIP_load.dds', 'ncsc', True, 'load')              # The Loading Bar's screen and booth
+    load = Part('nc_NOMIP_loadny.dds' if NEWYEAR else 'nc_NOMIP_load.dds', 'ncsc', True, 'load')              # The Loading Bar's screen and booth
     panel(load, bx - 4.2, bx + 4.2, by + 1.75, by + 4.4, BARROOM[2] + .06, (0, .5))
     picture(side, arc(bx, BARROOM[2] + 1.4, 1.75, 236, 124, 12), by + .58, by + 1.5, (.1, .5), .03)
     panel(led, -4.9, 4.9, L2 + 1.3, L2 + 5.0, 14.62, (.5, .4))         # roof stage
@@ -854,7 +860,7 @@ def screens():
 def moving():
     """The LED blades on winches in front of the stage: one picture over all of them, on both sides. The shader
     turns them and winches them up and down (uv2 = the blade's middle, its place in the wave); local z 0 = their axis."""
-    led = Part('nc_NOMIP_wall.dds', 'ncmv', True, 'blades', bound=[(-9, 2, -1.2), (9, 10.2, 2.6)])
+    led = Part(WALLPIC, 'ncmv', True, 'blades', bound=[(-9, 2, -1.2), (9, 10.2, 2.6)])
     body = Part('nc_black.tga', 'ncmv', True, 'frames', bound=[(-9, 2, -1.2), (9, 10.2, 2.6)])
     y0, y1, h, d = 4.1, 7.4, BLADEW / 2 - .03, .07
     for i in range(BLADES):
@@ -918,6 +924,11 @@ ROOFBOX = [(-20.5, 0, -14), (20.5, 7, 12.5)]
 def lights():
     out = list(moving_heads('', HEADS, HALL))
     out.append(lasers('', [(x, 6.0 if k in (0, 3) else 3.4, on(LEDWALL, x) + .3, k * .25, .33 if k in (0, 3) else .83) for k, x in enumerate((-8.6, -3.0, 3.0, 8.6))], HALL))
+    blind = Part('nc_glow.tga', 'ncgl', True, 'blinder', bound=HALL)
+    for x, y, z in BLINDERS:
+        for s in (-.21, .21):
+            for size in (.022, .20): blind.sprite((x + s, y, z + .03), (0, size)); blind.n[-4:] = [(1, 0, 0)] * 4
+    out.append(blind)
     dots = Part('nc_dot.tga', 'ncmb', True, 'dots', bound=HALL)
     n = 260
     for k in range(n):
@@ -953,12 +964,20 @@ def neon():
         strip([(19.5, y, -4), (19.5, y, 8)], .55, .95, (0, .12, 0), .9)
     bar = Part('nc_bar.tga', 'ncne', True, 'barsign')
     bar.quad([(19.94, 4.2, .6), (19.94, 4.2, 3.4), (19.94, 5.6, 3.4), (19.94, 5.6, .6)], uv2=[(.5, .9)] * 4)
-    bottles = Part('nc_bottles.tga', 'ncpl', True, 'bottles')
+    bottles = Part('nc_bottles.tga', 'ncne', True, 'bottles')
     for y in (1.0, 1.95, 2.85):
         for k in range(6):
             z = -4 + 2 * k
-            bottles.quad([(19.5, y, z), (19.5, y, z + 2), (19.5, y + .5, z + 2), (19.5, y + .5, z)], uv2=[(0, .5)] * 4)
-    return [t, bar, bottles]
+            bottles.quad([(19.5, y, z), (19.5, y, z + 2), (19.5, y + .5, z + 2), (19.5, y + .5, z)], ((-2, 1), (-1, 1), (-1, 0), (-2, 0)), uv2=[(0, .5)] * 4)
+    if not NEWYEAR: return [t, bar, bottles]
+    ny = Part('nc_sgny.tga', 'ncne', True, 'newyear')
+    for s in (-1, 1):                                   # on both side walls
+        for k in range(18):
+            z0, z1 = [-1.2 + s * (-5.8 + 11.6 * q / 18) for q in (k, k + 1)]
+            u0, u1 = k / 18, (k + 1) / 18
+            x = s * 19.93
+            ny.quad([(x, 6.3, z0), (x, 6.3, z1), (x, 7.75, z1), (x, 7.75, z0)], ((u0, 1), (u1, 1), (u1, 0), (u0, 0)), [(.05 + .3 * u0, 1), (.05 + .3 * u1, 1), (.05 + .3 * u1, 1), (.05 + .3 * u0, 1)])
+    return [t, bar, bottles, ny]
 
 
 def signs():
@@ -974,6 +993,7 @@ def signs():
             p.quad([P(s, y0), P(t, y0), P(t, y1), P(s, y1)], ((s, 1), (t, 1), (t, 0), (s, 0)), [(hue + .25 * s, br), (hue + .25 * t, br), (hue + .25 * t, br), (hue + .25 * s, br)])
         out.append(p)
     sign('nc_sign.tga', (-9, 0), (9, 0), 5.2, 9.7, .9, 1.0, lambda x: on(FACADE, x) + .06)
+    if NEWYEAR: sign('nc_sgny.tga', (-6, 0), (6, 0), 10.05, 11.2, .1, 1.0, lambda x: on(FACADE, x) + .06)
     sign('nc_sgmain.tga', (-2.3, 28.56), (2.3, 28.56), 3.6, 4.25, .55)
     sign('nc_sgup.tga', (19.9, 33.6), (19.9, 39.6), 3.2, 4.3, .8)
     sign('nc_sgtick.tga', (-11.95, 36.5), (-11.95, 32.0), 2.4, 3.6, .1)
@@ -981,11 +1001,11 @@ def signs():
     sign('nc_sgload.tga', (BARROOM[0] + .05, bz + 3.8), (BARROOM[0] + .05, bz - 3.8), by + 3.15, by + 4.2, .5)
     sign('nc_sgbalc.tga', (12.2, 14.56), (16.8, 14.56), by + 2.85, by + 3.8, .85)
     sign('nc_sgroof.tga', (19.9, 18.3), (19.9, 26.3), by + 2.6, by + 4.0, .1)
-    bottles = Part('nc_bottles.tga', 'ncpl', True, 'bottles2')
+    bottles = Part('nc_bottles.tga', 'ncne', True, 'bottles2')
     for y in (by + 1.0, by + 1.95):
         for k in range(8):
             q = bz - 3.8 + .95 * k
-            bottles.quad([(BARROOM[0] + .5, y, q + 1), (BARROOM[0] + .5, y, q), (BARROOM[0] + .5, y + .5, q), (BARROOM[0] + .5, y + .5, q + 1)], ((0, 1), (.5, 1), (.5, 0), (0, 0)), uv2=[(0, .5)] * 4)
+            bottles.quad([(BARROOM[0] + .5, y, q + 1), (BARROOM[0] + .5, y, q), (BARROOM[0] + .5, y + .5, q), (BARROOM[0] + .5, y + .5, q + 1)], ((-2, 1), (-1.5, 1), (-1.5, 0), (-2, 0)), uv2=[(0, .5)] * 4)
     return out + [bottles]
 
 
@@ -1035,7 +1055,21 @@ def machines():
         for k in range(34):
             fire.sprite(c, ((k + rnd.random()) / 34, rnd.random()))
     fire.anchor(ROOFBOX)
-    return out + [fog, fire]
+    out += [fog, fire]
+    if NEWYEAR:
+        # the normal of a sprite is its colour
+        def burst(p, c, colour, uv2):
+            p.sprite(c, uv2); p.n[-4:] = [colour] * 4
+        gold, pink, blue, white, green = (1, .75, .25), (1, .3, .7), (.3, .6, 1), (1, .95, .85), (.4, 1, .5)
+        p = Part('nc_dot.tga', 'ncfw', True, 'confetti', bound=HALL)            # over the dance floor, from the ceiling
+        for k in range(420): burst(p, (rnd.uniform(-10, 10), 8.9, rnd.uniform(-6.5, 9)), (gold, gold, pink, blue, white)[k % 5], (rnd.random(), rnd.random())); p.t[-4:] = [(.1 * a, .1 * b) for a, b in p.t[-4:]]
+        p.anchor(HALL); out.append(p)
+        sky = [(-110, 0, -120), (110, 90, -16)]
+        p = Part('nc_dot.tga', 'ncfw', True, 'fireworks', bound=sky)            # behind the club, as seen from the street
+        for j, (x, y, z, colour) in enumerate(((-38, 44, -45, gold), (22, 52, -55, pink), (-10, 60, -60, blue), (46, 42, -48, green), (4, 46, -50, white))):
+            for k in range(128): burst(p, (x, y, z), colour, (.08 + .19 * ((j * 2) % 5), (k * 2 + .5) / 255))
+        p.anchor(sky); out.append(p)
+    return out
 
 
 ROOFFIRE = [(x, 1.15, 12.2) for x in (-17, -10.5, 10.5, 17)] + [(x, .55, -11) for x in (-5.4, 5.4)]

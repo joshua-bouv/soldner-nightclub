@@ -62,13 +62,13 @@ def words(text, w=N, h=N, px=90, sx=1.0):
 
 # ---- the big LED wall (shown 16:7, so x is squeezed here) -----------------------------------
 AX = 16 / 7.0
-T1, T2 = words('S\u00d6LDNER', px=110, sx=.62), words('SECRET WARS', px=84, sx=.5)
+T1, SW = words('S\u00d6LDNER', px=110, sx=.62), words('SECRET WARS', px=84, sx=.5)
 R = np.hypot(U * AX, V)
 A = np.arctan2(V, U * AX) / TAU
 led = ((X % 4 < 3) & (Y % 4 < 3)) * .22 + .78            # faint LED grid
 
 
-def wall_a(i, t, beat):
+def wall_a(i, t, beat, extra=None):
     b = beat % 1
     hit = (1 - b) ** 2
     if beat < 3:                                         # tunnel
@@ -82,14 +82,18 @@ def wall_a(i, t, beat):
         flash = max(0, 1 - b * 4)
         c = T1[yy, xx][..., None] * np.array([1, .95, .9]) + flash * .6
         c = c + (np.abs(np.sin(TAU * (V * 6 - t * 8))) ** 8)[..., None] * np.array([1, .1, .3]) * .5 * (1 - T1[yy, xx])[..., None]
-    elif beat < 7:                                       # spokes and rings
+    elif beat < (7 if extra is None else 6):             # spokes and rings
         g = np.sin(TAU * (A * 12 + t * 4)) > .2
         ring = np.exp(-((R - b * 2.6) / .16) ** 2)
         c = hsv(.86 + .2 * R - t, 1, g * (.25 + .5 * hit) * np.clip(1.6 - R * .5, 0, 1)) + ring[..., None] * np.array([1, .8, .4])
     else:                                                # strobe text
-        on = int(b * 8) % 2 == 0
+        T2 = SW if extra is None or beat >= 7 else extra
+        on = int(b * 2) % 2 == 0
         c = (T2 if on else 1 - T2)[..., None] * np.array([1, .25, .1] if on else [.9, .9, 1])
     return np.clip(c, 0, 1) * led[..., None]
+
+
+NY = np.maximum(np.roll(words('HAPPY', px=100, sx=.5), -56, 0), np.roll(words('NEW YEAR', px=100, sx=.5), 56, 0))
 
 
 # ---- the moving screens (portrait 2.2 x 3.6) ------------------------------------------------
@@ -146,7 +150,7 @@ def floor_c(i, t, beat):
 
 
 # ---- The Loading Bar's screen: never gets past 99 % -------------------------------------------
-def load_e(i, t, beat):
+def load_e(i, t, beat, what='LOADING', tips=('TIP: DRINK WATER', 'ALMOST THERE')):
     im = Image.new('RGB', (N * 4, N * 2), (4, 9, 7))
     d = ImageDraw.Draw(im)
     b = beat % 1
@@ -154,13 +158,13 @@ def load_e(i, t, beat):
     for k in range(18):                                   # map lines
         d.line([(k * 64 - (i * 4) % 64, 0), (k * 64 - (i * 4) % 64, 512)], fill=(8, 34, 26), width=2)
         d.line([(0, k * 64), (1024, k * 64)], fill=(8, 34, 26), width=2)
-    d.text((512, 120), 'LOADING' + '.' * (int(beat * 2) % 4), font=font(150), fill=(210, 255, 225), anchor='mm')
+    d.text((512, 120), what + '.' * (int(beat * 2) % 4), font=font(150), fill=(210, 255, 225), anchor='mm')
     d.rectangle([90, 235, 934, 325], outline=(120, 255, 190), width=7)
     c = (255, 90, 40) if p == 99 and int(beat * 4) % 2 else (60, 255, 150)
     for k in range(int(p * 26 / 100) + 1):
         d.rectangle([106 + k * 31.4, 250, 130 + k * 31.4, 310], fill=c)
     d.text((512, 375), '%d %%' % p, font=font(80), fill=c, anchor='mm')
-    d.text((512, 460), 'TIP: DRINK WATER' if beat < 4 else 'ALMOST THERE', font=font(62), fill=(150, 190, 170), anchor='mm')
+    d.text((512, 460), tips[beat >= 4], font=font(62), fill=(150, 190, 170), anchor='mm')
     a = np.asarray(im.resize((N, N), Image.LANCZOS)) / 255.0
     return np.clip(a * (.75 + .35 * (1 - b)), 0, 1) * led[..., None]
 
@@ -204,6 +208,8 @@ def noise(n=N, octaves=5, seed=1):
 
 def main():
     sheet('nc_NOMIP_wall', wall_a)
+    sheet('nc_NOMIP_wallny', lambda *a: wall_a(*a, NY))
+    sheet('nc_NOMIP_loadny', lambda *a: load_e(*a, tips=('INSTALLING NEW YEAR', 'HAPPY NEW YEAR')))
     sheet('nc_NOMIP_move', wall_b)
     sheet('nc_NOMIP_floor', floor_c)
     sheet('nc_NOMIP_load', load_e)
@@ -256,6 +262,7 @@ def main():
         a = np.clip(np.maximum(a, np.asarray(inner) / 255.0) + halo, 0, 1)
         tga(name, a[..., None] * np.array(tint) * 255, a * 255)
     sign('nc_sign', 'CLUB S\u00d6LDNER', 1024, 256, 170)
+    sign('nc_sgny', 'HAPPY NEW YEAR', 1024, 128, 96)
     sign('nc_bar', 'BAR', 256, 128, 100)
     sign('nc_sgmain', '\u2191  MAIN STAGE  \u2191', 512, 64, 40)
     sign('nc_sgup', '\u2191  LOADING BAR + ROOF', 512, 64, 40)

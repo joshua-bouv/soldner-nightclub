@@ -159,7 +159,7 @@ BILL = '''
 CORNERUV = '\tmad oT0.xy, v2, c9.x, c9.x\n'
 
 
-def particles(size, grow, gravity, spread, up, life, period, duty, colours, streak=0.0, beatphase=0.0, uvflip=False):
+def particles(size, grow, gravity, spread, up, life, period, duty, colours, streak=0.0, beatphase=0.0, uvflip=False, ball=0.0, tint=False):
     """Fountain with no state: age = frac(clock / life + seed). uv2 = (seed 0..1, second seed)."""
     a, b = colours
     body = '''
@@ -184,6 +184,18 @@ def particles(size, grow, gravity, spread, up, life, period, duty, colours, stre
 	mov r2.y, c9.y
 	mul r2.xyz, r2, c25
 '''
+    if ball:                                    # in all directions
+        body = body.replace('	mov r2.y, c9.y\n', '''
+	mov r3.y, v3.y
+	mul r3.y, r3.y, c23.w
+	frc r5.xy, r3.y
+	add r2.y, r5.x, -c9.x
+	dp3 r2.w, r2, r2
+	rsq r2.w, r2.w
+	mul r2.xyz, r2, r2.w
+	max r3.z, v2.x, -v2.x
+	mul r2.xyz, r2, r3.z
+''')
     if streak:
         body += '''
 	// a streak: the lower corners lag behind
@@ -218,12 +230,13 @@ def particles(size, grow, gravity, spread, up, life, period, duty, colours, stre
 	min r6.y, r6.y, c9.y
 	mul r5.xyz, r5, r6.y
 	mul r5.xyz, r5, r11.x
+''' + ('\tmul r5.xyz, r5, v1\n' if tint else '') + '''
 	mov r5.w, c9.y
 	mov oD0, r5
 '''
     # metres to world units happens in the World matrix? no: the mesh loader scales the vertices
     u = 0.1
-    c = {23: (17.31, 41.77, streak, 0), 24: (1 / life, life, 1 / period, duty),
+    c = {23: (17.31, 41.77, streak, ball), 24: (1 / life, life, 1 / period, duty),
          25: (spread[0] * u, up * u, spread[1] * u, 0), 26: (size * u, grow * u, -gravity / 2 * u, 0),
          27: tuple(a) + (beatphase,), 28: tuple(b) + (6.0,)}
     return effect(body, c)
@@ -424,18 +437,36 @@ SHADERS['ncmb'] = effect('''
 ''' + BILL + OUT + CORNERUV + hue('v3.x') + '\tmad oD0, r9, c13.w, c13.w\n',
     {10: (1.985, 0.185, 1.335, 0), 11: (-1.985, -0.695, -1.435, 0), 13: (SPIN, 0.25, 0.0125, 0.36)})
 
-# ---- soft glow of a lamp (uv2 = hue, size) ---------------------------------------------------
+# ---- soft glow of a lamp (uv2 = hue, size). Normal (1, 0, 0): a blinder, that flashes on 4 beats every 16 bars
 SHADERS['ncgl'] = effect('''
 	mov r4, v0
 	mov r7.x, v3.y
-''' + BILL + OUT + CORNERUV + hue('v3.x') + PULSE + '\tmul oD0, r9, r10.x\n', {})
+''' + BILL + OUT + CORNERUV + hue('v3.x') + PULSE + '''
+	mul r9.xyz, r9, r10.x
+	mul r9.xyz, r9, v1.y
+	mov r0, c8.x
+	mul r0.x, r0.x, c10.x
+	frc r0.xy, r0.x
+	slt r3.x, r0.x, c10.y
+	mov r1, c8.x
+	mul r1.x, r1.x, c22.y
+	frc r1.xy, r1.x
+	add r1.x, c9.y, -r1.x
+	mul r1.x, r1.x, r1.x
+	mad r3.x, r3.x, r1.x, c10.z
+	mul r3.x, r3.x, v1.x
+	mad oD0, c11, r3.x, r9
+''', {10: (BPS / 64, 4 / 64, 0.07, 0), 11: (1.0, .90, .74, 0)})
 
 # ---- lit sign or strip: plain texture, colour by uv2.x, pulse with the beat; uv2.y = brightness
-SHADERS['ncne'] = effect('\tmov oT0, v2\n\tm4x4 oPos, v0, c0\n' + hue('v3.x', step=False) + PULSE +
-                         '\tmul r9.xyz, r9, r10.x\n\tmul oD0, r9, v3.y\n', {})
-
-# ---- plain glowing picture; uv2.y = brightness
-SHADERS['ncpl'] = effect('\tmov oT0, v2\n\tm4x4 oPos, v0, c0\n\tmov oD0, v3.y\n', {})
+SHADERS['ncne'] = effect('\tmov oT0, v2\n\tm4x4 oPos, v0, c0\n' + hue('v3.x', step=False) + PULSE + '''
+	mul r9.xyz, r9, r10.x
+	// texture left of 0: a plain picture
+	slt r1.x, v2.x, c21.z
+	add r1.y, c9.y, -r1.x
+	mad r9.xyz, r9, r1.y, r1.x
+	mul oD0, r9, v3.y
+''', {})
 
 # ---- machines -------------------------------------------------------------------------------
 BAR = 4 / BPS
@@ -445,6 +476,8 @@ SHADERS['ncfg'] = particles(1.6, 1.8, 0, (1.6, 1.2), 0.10, 9.0, 1.0, 2.0, ((.060
 SHADERS['ncco'] = particles(0.25, 2.2, 1.0, (1.5, 1.5), 6.5, 1.1, BAR * 4, 0.12, ((.42, .45, .50), (.07, .08, .11)))
 # flame jets: every 2 bars, a third of a second
 SHADERS['ncfr'] = particles(0.30, 0.55, -2.0, (0.8, 0.8), 5.5, 0.62, BAR * 2, 0.10, ((1.0, .62, .18), (.55, .08, .0)), beatphase=0.5)
+# fireworks and confetti: for half of every 8 bars. Small corners (uv 0.1) make a small, slow square of confetti
+SHADERS['ncfw'] = particles(0.75, -0.45, 3.0, (8.0, 8.0), 8.0, BAR * 8 / 6, BAR * 8, 3 / 6, ((1, 1, 1), (.75, .75, .75)), beatphase=1 / 6, ball=71.3, tint=True)
 # sparkler fountains: 1 bar in 4
 SHADERS['ncsk'] = particles(0.035, -0.02, 9.8, (1.5, 1.5), 7.2, 1.25, BAR * 4, 0.45, ((1.0, .85, .55), (.9, .45, .12)), streak=0.035, beatphase=0.25)
 

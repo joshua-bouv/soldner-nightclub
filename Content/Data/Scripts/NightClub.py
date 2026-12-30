@@ -2,6 +2,7 @@
 # The pictures, beams, lasers, fog, fire and sparks move by themselves (Effects/nc*.txt).
 import math, random
 import MsgSys, Net, Property, DI, sgp, default, GameUnitSoldier, Sound
+import NightClubVisitors
 from NightClubData import PARTS, SOLIDS, GUESTS
 from default import LOG
 
@@ -127,7 +128,7 @@ class Club :
 		self.x, self.y, self.z = x, sgp.HeightAt(x, z) + FLOOR, z
 		self.ax, self.az = areax, areaz
 		self.objects, self.lights, self.dancers, self.guests = [], [], [], 0
-		self.inside = self.zone = None
+		self.inside = self.zone = self.visitors = None
 		self.show = show
 		self.config = MsgSys.GetPropertyID(MsgSys.GetFolderID("\\Config"), "Config")
 		self.scene = MsgSys.GetFolderID("\\Scenegraph\\Scene")
@@ -194,7 +195,10 @@ class Club :
 		hall = zone in ("hall", "tunnel", "landing")
 		for mesh, on in (("nc_night", deep), ("nc_laser", hall), ("nc_dots", hall), ("nc_haze", hall), ("nc_beam", hall),
 				("nc_b_laser", zone == "bar"), ("nc_b_beam", zone in ("bar", "landing")), ("nc_b_haze", zone in ("bar", "landing")),
-				("nc_r_beam", zone in ("roof", "street"))) :
+				("nc_r_beam", zone in ("roof", "street")), ("nc_blinder", hall), ("nc_confetti", hall),
+				("nc_fireworks", zone in ("roof", "street"))) :
+			if not self.places.has_key(mesh) :
+				continue
 			if self.hidden.get(mesh, 0) == (not on) :
 				continue
 			self.hidden[mesh] = not on
@@ -255,9 +259,12 @@ class Club :
 			# soldier, next move at, who, last three moves, place
 			self.dancers.append([ self.Guest(*place), 0, what, "", place ])
 		LOG("NIGHTCLUB: %d guests" % len(self.dancers))
+		self.visitors = NightClubVisitors.Visitors(self)
 
 
 	def Dance(self, now) :
+		if self.visitors :
+			self.visitors.Tick(now)
 		for d in self.dancers :
 			if now < d[1] :
 				continue
@@ -276,11 +283,16 @@ class Club :
 				moves = [ m for m in moves if m not in d[3] ] or moves
 			key = random.choice(moves)
 			d[3] = d[3][-2:] + key
-			s = Property.CAccess(d[0])
-			s.Lock()
-			s.Gesture = ((ord(GROUP) - 64) << 8) | (ord(key) - 64)
-			s.GestureTrigger = (s.GestureTrigger + 1) & 0xff
-			s.Unlock()
+			self.Move(d[0], key)
+
+
+	def Move(self, pid, key) :
+		# a dance move: a letter of the club's gestures
+		s = Property.CAccess(pid)
+		s.Lock()
+		s.Gesture = ((ord(GROUP) - 64) << 8) | (ord(key) - 64)
+		s.GestureTrigger = (s.GestureTrigger + 1) & 0xff
+		s.Unlock()
 
 
 	def Lights(self, zone, beat) :
@@ -293,6 +305,8 @@ class Club :
 		if zone == "hall" :
 			l = [ (9 * math.cos(turn[i]), 5.5, 8 * math.sin(turn[i]), Hue(bar * 0.27 + i * 0.25), 1.3 * pulse, 14) for i in range(4) ]
 			# flames every 2 bars (same formula as Effects/ncfr.txt)
+			if beat % 64 < 4 :		# the blinders (Effects/ncgl.txt)
+				return l + [ (0, 7.5, -4, 0xfff0d0, 0.2 + 5.0 * (1 - beat % 1.0) ** 2, 26) ]
 			f = (beat / 8 + 0.5) % 1.0
 			if f < 0.2 :
 				return l + [ (0, 4, -6, 0xff8830, 3.0 * (1 - f / 0.2), 22) ]

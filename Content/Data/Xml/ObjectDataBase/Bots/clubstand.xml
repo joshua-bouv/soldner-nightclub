@@ -1,0 +1,10 @@
+<xml
+	sStateMachine="clubstand"
+>
+	<init
+		bAllowReload="true"
+		bAllowHealth="true"
+		bAllowIdle="true"
+		sWeapon="default"
+	/>
+</xml>

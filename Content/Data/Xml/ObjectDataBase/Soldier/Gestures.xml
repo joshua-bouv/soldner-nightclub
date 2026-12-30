@@ -273,15 +273,15 @@
 		<Gesture5 sName="Hold Position!"   	sKey="H"	sUpper="G_Freeze" 		    sText="Hold Position!" 	    iType="1" sSound="vdh"/>
 	</Group16>
 	<Group17 sName="Club (Team only)" sKey="L" iCount="10">
-		<Gesture0 sName="A" sKey="A" sAnim="G_Victory_Dance_3" sText="-" iType="1"/>
-		<Gesture1 sName="B" sKey="B" sAnim="G_Victory_Dance_3_b" sText="--" iType="1"/>
+		<Gesture0 sName="A" sKey="A" sAnim="G_Victory_Dance_3" sText="---" iType="1"/>
+		<Gesture1 sName="B" sKey="B" sAnim="G_Victory_Dance_3_b" sText="---" iType="1"/>
 		<Gesture2 sName="C" sKey="C" sAnim="G_Jacko" sText="---" iType="1"/>
-		<Gesture3 sName="D" sKey="D" sAnim="G_Vince" sText="----" iType="1"/>
-		<Gesture4 sName="E" sKey="E" sAnim="G_Victory_Dance_4" sText="-----" iType="1"/>
-		<Gesture5 sName="F" sKey="F" sAnim="G_Victory_Dance_5" sText="------" iType="1"/>
-		<Gesture6 sName="G" sKey="G" sAnim="G_Jack_Short" sText="-------" iType="1"/>
-		<Gesture7 sName="H" sKey="H" sUpper="G_Clapping_Hands" sText="--------" iType="1"/>
-		<Gesture8 sName="I" sKey="I" sUpper="G_Wave" sText="---------" iType="1"/>
-		<Gesture9 sName="J" sKey="J" sAnim="G_Breakdance" sText="----------" iType="1"/>
+		<Gesture3 sName="D" sKey="D" sAnim="G_Vince" sText="---" iType="1"/>
+		<Gesture4 sName="E" sKey="E" sAnim="G_Victory_Dance_4" sText="---" iType="1"/>
+		<Gesture5 sName="F" sKey="F" sAnim="G_Victory_Dance_5" sText="---" iType="1"/>
+		<Gesture6 sName="G" sKey="G" sAnim="G_Jack_Short" sText="---" iType="1"/>
+		<Gesture7 sName="H" sKey="H" sUpper="G_Clapping_Hands" sText="---" iType="1"/>
+		<Gesture8 sName="I" sKey="I" sUpper="G_Wave" sText="---" iType="1"/>
+		<Gesture9 sName="J" sKey="J" sAnim="G_Breakdance" sText="---" iType="1"/>
 	</Group17>
 </xml>
