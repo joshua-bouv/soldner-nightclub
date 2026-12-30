@@ -406,7 +406,9 @@ class Club :
 				if self.score :
 					level, y = self.score.data["groups"][mesh[-1]]
 					level, y = self.score.Level(beat - self.start + 32 / BEAT, level), self.score.Soon(y, beat - self.start) + self.start
-				x, z = 1 + self.step + 0.9 * level, y
+				x, z = 1 + self.step + 0.9 * self.Held(level, y, beat), y
+			elif kind == 1 and mesh[-5:] in ("_beam", "_spot", "_glow") :
+				x = 1 + self.step + 0.9 * self.Held(self.level, max(a, b), beat)
 			elif kind == 6 :			# the screens: always as bright, but black when the lights go out
 				x, y, z = 1 + self.step + (0, 0.99)[self.level > 0.1], beat - 13, beat - 13
 			elif kind == 3 :
@@ -427,6 +429,11 @@ class Club :
 			o.Lock()
 			o.Scale.x, o.Scale.y, o.Scale.z = x, 1 + y / every % 1.0, 1 + z / every % 1.0
 			o.Unlock()
+
+
+	def Held(self, level, hit, beat) :
+		# moving heads are nearly out between two hits; without any hits they burn steadily
+		return (level, min(1.0, 2.6 * level + 0.15 * (level > 0.02)))[hit < beat - 12]
 
 
 	# beats until the last bit of a burst is gone

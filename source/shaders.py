@@ -418,7 +418,7 @@ BEAM = '''
 	mul r7.x, r7.x, v2.x
 	mad r4.xyz, r6, r7.x, r4
 ''' + OUT
-LAMP, LAMPC = bright(.12, .45, .9)
+LAMP, LAMPC = bright(.12, .16, 1.25)
 # in the calm parts the heads hardly swing
 # the heads take turns, a step on every beat: with one colour two opposite quarters of the ring, running round; with the next every other lamp; at the peaks the others come on too
 # (normal y = place in the ring; x or y below 0: always on)
