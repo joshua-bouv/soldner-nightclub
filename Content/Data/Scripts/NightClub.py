@@ -18,8 +18,8 @@ BODIES = [ "Body_CombatSuit", "Body_Medic", "Body_Sniper", "Body_Swat", "Body1" 
 CALM, GROOVE, PEAK, DARK, DROP, FLASH, RUSH = range(7)	# DROP: blinders and everything on, FLASH: blinders in a groove, RUSH: the blinders one after the other
 HALLCUES = [ (0, GROOVE), (32, FLASH), (34, GROOVE), (48, CALM), (56, FLASH), (57, CALM), (60, FLASH), (61, CALM), (62, DARK), (64, DROP), (72, PEAK), (96, DROP), (98, PEAK), (128, DROP), (132, PEAK), (160, DROP), (162, PEAK),
 	(192, CALM), (224, FLASH), (226, GROOVE), (240, FLASH), (241, GROOVE), (248, FLASH), (249, GROOVE), (254, DARK), (256, DROP), (264, PEAK), (288, DROP), (290, PEAK), (320, CALM), (336, FLASH), (337, CALM), (344, FLASH), (345, CALM),
-	(352, FLASH), (354, GROOVE), (382, DARK), (384, DROP), (392, PEAK), (416, DROP), (418, PEAK), (448, FLASH), (450, GROOVE), (464, DROP), (466, PEAK), (480, FLASH), (482, GROOVE), (512, DROP), (514, PEAK), (528, FLASH), (530, GROOVE),
-	(560, CALM), (608, GROOVE), (624, FLASH), (625, GROOVE), (632, RUSH), (638, DARK), (640, DROP), (644, PEAK), (672, FLASH), (674, GROOVE), (704, FLASH), (706, GROOVE), (736, FLASH), (738, GROOVE), (768, FLASH), (770, GROOVE), (784, DROP), (786, PEAK) ]
+	(352, FLASH), (354, GROOVE), (384, DROP), (392, PEAK), (416, DROP), (418, PEAK), (448, FLASH), (450, GROOVE), (462, DARK), (464, DROP), (466, PEAK), (480, FLASH), (482, GROOVE), (512, DROP), (514, PEAK), (528, FLASH), (530, GROOVE),
+	(560, CALM), (608, GROOVE), (624, FLASH), (625, GROOVE), (640, FLASH), (644, PEAK), (672, FLASH), (674, GROOVE), (704, FLASH), (706, GROOVE), (736, FLASH), (738, GROOVE), (768, FLASH), (770, GROOVE), (784, DROP), (786, PEAK) ]
 BARCUES = HALLCUES
 DIM = (0.6, 1.0, 1.2, 0.15, 1.0, 1.0, 1.0)	# the real lights in each look
 
@@ -93,8 +93,46 @@ class Score :
 		return p + (q - p) * min(1.0, max(0.0, b * 4 - i))
 
 
-	def Step(self, b) :
-		return max(0, After(self.data["steps"], b) - 1) % 7
+	def Ahead(self, b, text = None) :
+		# half a tick ahead, but black stays black until the flash is there
+		if self.Level(b, text) < 0.02 :
+			return 0.0
+		return self.Level(b + 32 / BEAT, text)
+
+
+	def Step(self, b, inner = 0) :
+		# the colour; the inner ring of lamps can have its own
+		i = max(0, After(self.data["steps"], b) - 1)
+		if self.data["looks"] :
+			look = self.data["looks"][i]
+			if inner and len(look) > 5 :
+				return look[5][1]
+			return look[3]
+		return i % 7
+
+
+	def Change(self, b, k, inner = 0) :
+		# what the lamps change from and to, and when; k: 1 heads, 2 lasers, inner: the inner ring of heads. The shaders know what is less than 8 beats away
+		looks = self.data["looks"]
+		if not looks :
+			return 1, 1, b - 4
+		i = max(0, After(self.data["steps"], b) - 1)
+		p = [ (inner and len(l) > 5) and l[5][0] or l[k] for l in looks[max(0, i - 1):i + 2] ]
+		if not i :
+			p.insert(0, p[0])
+		if i + 1 < len(looks) and looks[i + 1][0] - b < min(2.5, (looks[i + 1][0] - looks[i][0]) / 2) :
+			return p[1], p[2], looks[i + 1][0]
+		if i and b - looks[i][0] < 7.7 :
+			return p[0], p[1], looks[i][0]
+		return p[1], p[1], b - 4
+
+
+	def Second(self, b) :
+		# how far the second colour is from the first
+		looks = self.data["looks"]
+		if not looks :
+			return 0.5
+		return looks[max(0, After(self.data["steps"], b) - 1)][4]
 
 
 	def Next(self, times, b, lasts, far = 3.0) :
@@ -368,6 +406,9 @@ class Club :
 		return Look((HALLCUES, BARCUES)[zone == "bar"], (now + 40 - start) / BEAT)
 
 
+	# wave, cross, breathe, swirl, scatter, fan (looks.py)
+	IDLE = Score({ "steps" : range(0, 128, 16), "looks" : [ (i * 16, (9, 7, 2, 6, 12, 11)[i % 6], 1, 0, 0.5) for i in range(8) ] })
+
 	def Feed(self, zone, now) :
 		# Tells every light how bright and which colour, and when exactly its next hit is: in the Scale of its object (Effects/nc*.txt).
 		# Hits are sent ahead.
@@ -386,13 +427,19 @@ class Club :
 			self.start = start / BEAT
 			at = beat - self.start
 			d = s.data
-			self.level, self.step = s.Level(at + 32 / BEAT), s.Step(at + 32 / BEAT)		# half a tick ahead
+			self.level, self.step = s.Ahead(at), s.Step(at + 32 / BEAT)
 			a, b, fa, fb = [ s.Next(d[k], at, s.HIT) + self.start for k in ("a", "b", "fa", "fb") ]
 			self.hit, self.flash = s.Hit(d["room"], at), s.Hit(d["fa"], at)
 			i = After(d["bs"], at)
 			if i and at < d["bs"][i - 1] + d["bl"][i - 1] :
 				self.flash = max(self.flash, 0.3)	# the room stays lit during a burst, only the lamps flash
 		size = 1 + self.step + 0.9 * self.level
+		b = 16 + (beat - 16) % 96			# the rooftop: another look every 16 beats, round and round
+		p, q, t = self.IDLE.Change(b, 1)
+		change = [ (p, q, beat - b + t), (1, 1, beat - 4), (p, q, beat - b + t) ]
+		if self.score :
+			change = [ self.score.Change(beat - self.start, *k) for k in ((1, ), (2, ), (1, 1)) ]
+			change = [ (p, q, t + self.start) for p, q, t in change ]
 		for mesh, kind in FEEDS.items() :
 			if self.hidden.get(mesh, 0) or not self.places.has_key(mesh) :
 				continue
@@ -405,10 +452,12 @@ class Club :
 				level, y = (0.0, 0.35)[mesh[-1] == "i"], beat - 13		# before the music: one ring
 				if self.score :
 					level, y = self.score.data["groups"][mesh[-1]]
-					level, y = self.score.Level(beat - self.start + 32 / BEAT, level), self.score.Soon(y, beat - self.start) + self.start
-				x, z = 1 + self.step + 0.9 * self.Held(level, y, beat), y
+					level, y = self.score.Ahead(beat - self.start, level), self.score.Soon(y, beat - self.start) + self.start
+				x = 1 + self.step + 0.9 * level
+				if self.score and mesh[-1] in "ij" :
+					x = 1 + self.score.Step(beat - self.start + 32 / BEAT, 1) + 0.9 * level
 			elif kind == 1 and mesh[-5:] in ("_beam", "_spot", "_glow") :
-				x = 1 + self.step + 0.9 * self.Held(self.level, max(a, b), beat)
+				y = a
 			elif kind == 6 :			# the screens: always as bright, but black when the lights go out
 				x, y, z = 1 + self.step + (0, 0.99)[self.level > 0.1], beat - 13, beat - 13
 			elif kind == 3 :
@@ -427,13 +476,17 @@ class Club :
 				y = beat - 27
 			o = Property.CAccess(self.places[mesh][0], DI.T_SGP3DOBJECT)
 			o.Lock()
-			o.Scale.x, o.Scale.y, o.Scale.z = x, 1 + y / every % 1.0, 1 + z / every % 1.0
+			y, z = 1 + y / every % 1.0, 1 + z / every % 1.0
+			if kind == 7 or mesh[-5:] in ("_beam", "_spot", "_glow", "laser") :
+				# heads and lasers: from which look to which, and when
+				p, q, t = change[(mesh.find("laser") >= 0) or 2 * (mesh[-2:] in ("_i", "_j"))]
+				y, z = y + q - 1, p + (int((t / 16 + 0.5) % 1.0 * 256) + 0.5) / 256
+			self.Send(o, x, y, z)
 			o.Unlock()
 
 
-	def Held(self, level, hit, beat) :
-		# moving heads are nearly out between two hits; without any hits they burn steadily
-		return (level, min(1.0, 2.6 * level + 0.15 * (level > 0.02)))[hit < beat - 12]
+	def Send(self, o, x, y, z) :
+		o.Scale.x, o.Scale.y, o.Scale.z = x, y, z
 
 
 	# beats until the last bit of a burst is gone
@@ -556,10 +609,13 @@ class Club :
 		bar = int(beat / 4)
 		if self.scores :
 			pulse, bar = (0.02, 0.17 + 1.35 * self.level)[self.level > 0.02] * (0.6 + 0.4 * self.hit), self.step
+		two = 0.5
+		if self.score :
+			two = self.score.Second(beat - self.start)
 		slow = beat / 64.0
 		turn = [ beat / 16 * 2 * math.pi + i * math.pi / 2 for i in range(4) ]
 		if zone == "hall" :
-			l = [ (9 * math.cos(turn[i]), 5.5, 8 * math.sin(turn[i]), Hue(bar * 0.27 + i * (0.25, 0.5)[len(self.scores) > 0]), 1.3 * pulse, 14) for i in range(4) ]
+			l = [ (9 * math.cos(turn[i]), 5.5, 8 * math.sin(turn[i]), Hue(bar * 0.27 + i * (0.25, two)[len(self.scores) > 0]), 1.3 * pulse, 14) for i in range(4) ]
 			if self.scores :
 				if self.flash > 0.03 :
 					return l + [ (0, 7, -2, 0xfff0d0, 0.2 + 6.5 * self.flash, 30) ]
@@ -568,7 +624,7 @@ class Club :
 				f = f and (beat - self.start - fire[f - 1]) / 1.6 or 1.0
 				if f < 1 :
 					return l + [ (0, 4, -6, 0xff8830, 3.0 * (1 - f), 22) ]
-				return l + [ (0, 6.5, -11, Hue(bar * 0.27 + 0.5), 0.9 * pulse, 12) ]
+				return l + [ (0, 6.5, -11, Hue(bar * 0.27 + two), 0.9 * pulse, 12) ]
 			if look in (DROP, FLASH, RUSH) :		# the blinders (Effects/ncgl.txt)
 				return l + [ (0, 7, -2, 0xfff0d0, 0.2 + 6.5 * (1 - beat % 1.0) ** 2, 30) ]
 			# flames every 2 bars (same formula as Effects/ncfr.txt)
@@ -586,7 +642,7 @@ class Club :
 			return [ (14.5, 8.6, 18, 0x60a0ff, 1.1, 9), (14.5, 8.6, 27, 0xff60c0, 1.1, 9), (14.5, 8.6, 36, 0x60a0ff, 1.1, 9),
 				(5, 8, 28, Hue(bar * 0.27), 1.2 * pulse, 11), (14.5, 7, 10, Hue(bar * 0.27 + 0.5), 1.2 * pulse, 12) ]
 		if zone == "bar" :
-			l = [ (1.5 + 6 * math.cos(turn[i]), 8.4, 28 + 5 * math.sin(turn[i]), Hue(bar * 0.27 + i * (0.25, 0.5)[len(self.scores) > 0]), 1.2 * pulse, 9) for i in range(4) ]
+			l = [ (1.5 + 6 * math.cos(turn[i]), 8.4, 28 + 5 * math.sin(turn[i]), Hue(bar * 0.27 + i * (0.25, two)[len(self.scores) > 0]), 1.2 * pulse, 9) for i in range(4) ]
 			return l + [ (1.5, 7.5, 21.5, 0x50ffb0, 1.0 * pulse, 8) ]
 		if zone == "roof" :
 			return [ (-8, 13.6, 26, 0xffb070, 1.8, 15), (8, 13.6, 26, 0xffa0c0, 1.8, 15), (0, 13.6, 35, 0xffb070, 1.7, 15),
@@ -625,7 +681,7 @@ class Club :
 				a, b = Hue(bar * 0.27, k * (0.85 - 0.5 * (beat % 1.0))), Hue(bar * 0.27 + 0.45, k * 0.55)
 				if self.scores :
 					k = 0.05 + 0.9 * self.level
-					a, b = Hue(self.step * 0.27, k * (0.6 + 0.35 * self.hit)), Hue(self.step * 0.27 + 0.5, k * 0.55)
+					a, b = Hue(self.step * 0.27, k * (0.6 + 0.35 * self.hit)), Hue(self.step * 0.27 + (self.score and self.score.Second(beat - self.start) or 0), k * 0.55)
 					if self.flash > 0.03 :
 						a = int(255 * max(k * 0.3, 0.75 * self.flash)) * 0x010101
 				if zone == "hall" and look in (DROP, FLASH, RUSH) and not self.scores :

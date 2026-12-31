@@ -12,7 +12,7 @@ A nightclub on three levels, with 51 guests, for single player and multiplayer. 
 
 The music is one mixed set of 5:43, all of it from the game: `secretwarstheme`, `pxmf_credits`, the loading screen's `Dyn_MapLoad` and `ambience1`. Every room plays the whole set, each starting with another song, and everyone on a server hears the same at the same time. Flames, CO2, sparks and fireworks have sounds of their own.
 
-The lights follow the music. The main hall's lamps work in groups that play the bass, the snare and the highs: few in the quiet parts, dark just before a drop, everything on at the drop, and blinders on the drops, crashes and drum rolls.
+The lights follow the music. The main hall has 16 looks for its 24 moving heads and five for its lasers, and a new picture every few seconds: few lamps in the quiet parts, tighter and tighter before a drop, everything on at the drop, and sometimes only part of the lamps, or only lasers. The lamps hit with the kick, the snare and the hi-hats, the blinders on the drops and drum rolls.
 
 ## Install
 
@@ -36,7 +36,7 @@ The game starts straight in the club. To visit someone else's, join their server
 The server and every player need `nightclub.pak`. Make a shortcut to `SoeldnerSecretWarsServer.exe` and add this to its **Target**:
 
 ```
--user:Server -nulldevice -uncertified -mods:nightclub.pak
+-uncertified -mods:nightclub.pak
 ```
 
 - The mod sets the game mode, the map and the server's name itself. The other settings come from `server.ini`.
@@ -52,5 +52,6 @@ The server and every player need `nightclub.pak`. Make a shortcut to `SoeldnerSe
 - `tex.py`: draws the textures. Needs numpy and Pillow.
 - `music.py`: mixes the music from the game's files. Needs numpy and ffmpeg.
 - `score.py`: works out the light show from the music, into `score.txt`. Needs numpy and ffmpeg.
+- `looks.py`: the looks of the lamps and lasers, and the choice of which comes when.
 - `sfx.py`: makes the sound effects. Needs numpy.
 - `check_shaders.py`: checks the shaders for mistakes (Windows only).

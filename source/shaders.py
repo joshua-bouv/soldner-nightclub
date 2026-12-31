@@ -151,18 +151,20 @@ RANK = '''
 '''
 
 
-def hue(src, step=True, fed=FEED):
-    """r9.xyz = full colour for the hue r8.x = src; steps on every bar when step."""
-    s = ('\tmov r8.x, r11.z\n' if fed else '''
+def hue(src, step=True, fed=FEED, real=False):
+    """r9.xyz = full colour for the hue r8.x = src; steps on every bar when step. real: the way round of the real lights (NightClub.py, Hue)"""
+    if fed: s = f'\tmad r8.x, r11.z, c21.w, {src}\n'
+    else: s = '''
 	mov r8, c8.x
 	mul r8.x, r8.x, c22.x
 ''' + ('''
 	frc r9.xy, r8.x
 	add r8.x, r8.x, -r9.x
-''' if step else '')) + f'''
+''' if step else '') + f'''
 	mul r8.x, r8.x, c21.w
 	add r8.x, r8.x, {src}
-	add r8.xyz, r8.x, c20
+'''
+    s += '\tadd r8.xyz, r8.x, c20%s\n' % ('', '.xzyw')[real] + '''
 	frc r9.xy, r8.xy
 	frc r8.xy, r8.z
 	mov r9.z, r8.x
@@ -419,36 +421,96 @@ BEAM = '''
 	mad r4.xyz, r6, r7.x, r4
 ''' + OUT
 LAMP, LAMPC = bright(.12, .16, 1.25)
-# in the calm parts the heads hardly swing
-# the heads take turns, a step on every beat: with one colour two opposite quarters of the ring, running round; with the next every other lamp; at the peaks the others come on too
-# (normal y = place in the ring; x or y below 0: always on)
-def chase(hu): return f'''
-	mul r1.w, v1.y, c25.z
-	mov r1, c8.x
-	mul r1.x, r1.x, c22.y
-	frc r0.xy, r1.x
-	add r1.x, r1.x, -r0.x
-	mul r0.x, r11.z, c24.y
+# ---- the looks (looks.py): 16 at most, their rows in c32, c48, c64 and c80. The whole part of the Scale's z says from which look (1..16), of y to which;
+# the rest of z = when (in 16 beats, half a turn on), of y the next drum hit, as ever. a0 rounds down by itself
+# r5.x = the clock in 16 beats; r0.x = since the change (-.5 to .5), r0.y = 0 at the change, else 1 (how much the heads swing); r1 = from, to, how far it is, the one that counts now
+TWO = {23: (16.0, 10.6666667, 32.0, 0.25)}
+DECODE = '''
+	mov r1.x, c6.z
+	mov r1.y, c5.y
+	mov r5.x, c8.x
+	mul r5.x, r5.x, c30.y
+	add r0.x, r5.x, -r1.x
 	frc r0.xy, r0.x
-	add r0.x, r0.x, r0.x
-	mad r1.y, r1.x, c24.x, r1.w
-	mul r1.z, r1.x, c24.y
-	add r1.z, r1.z, {hu}
-	add r1.z, r1.z, -r1.y
-	mad r1.y, r1.z, r0.x, r1.y
-	frc r1.xy, r1.y
-	slt r1.x, r1.x, c9.x
-	min r1.y, v1.x, v1.y
-	slt r1.y, r1.y, c21.z
-	max r1.x, r1.x, r1.y
-	mad r1.y, r11.x, c23.z, c23.w
-	max r1.x, r1.x, r1.y
-	mul r10.x, r10.x, r1.x
+	add r0.x, r0.x, -c9.x
+	slt r1.w, r0.x, c21.z
+	add r1.z, r1.x, -r1.y
+	mad r1.w, r1.w, r1.z, r1.y
 '''
-SWING = '\tmad r3.x, r11.x, c23.x, c23.y\n\tmul r2.x, r2.x, r3.x\n\tmul r2.z, r2.z, r3.x\n'
-LAMPC[23], LAMPC[24] = (.7, .3, 4, -3.2), (.25, .5, 16.0, 2.6); LAMPC[25] = (.7, 5 / .7, 2 / .7, 0)
-if FEED: HEADDIR, PULSE = feed('v3.y') + HEADDIR + SWING, LAMP + RANK + chase('v3.y'); HEADC.update(LAMPC)
-SHADERS['ncbm'] = effect(HEADDIR + BEAM + hue('v3.y') + PULSE + '''
+# r3 = the first row, on its way from one look to the other: the more often a look swings the quicker it is there, 8 beats (0) to half a beat (16)
+GLIDE = '''
+	max r0.y, r0.x, -r0.x
+	mul r0.y, r0.y, c23.y
+	min r0.y, r0.y, c9.y
+	mov a0.x, r1.x
+	mov r3, c[a0.x + 31]
+	mov a0.x, r1.y
+	add r4, c[a0.x + 31], -r3
+	mov r1.z, c[a0.x + %d].w
+	mad r1.z, r1.z, c9.z, c9.z
+	mul r1.z, r0.x, r1.z
+	max r1.z, r1.z, c21.z
+	min r1.z, r1.z, c9.y
+	add r2.w, c9.z, -r1.z
+	mul r1.z, r1.z, r2.w
+	mad r3, r4, r1.z, r3
+	mov a0.x, r1.w
+'''
+# r2 = where the head points, y = -1
+AIM = GLIDE % 47 + '''
+	add r4.xyz, v0, -c26
+	mul r2.xz, r4, r3.xxyy
+	mad r2.x, r4.z, r3.z, r2.x
+	mad r2.z, r4.x, -r3.z, r2.z
+	add r2.z, r2.z, r3.w
+	mov r3, c[a0.x + 47]
+	mul r4.xy, r5.x, r3.w
+	mad r4.xy, v3.x, r3.z, r4
+	add r4.y, r4.y, c23.w
+''' + sine('r4', 'r6') + '''
+	mul r4.xy, r4, r3
+	mul r4.xy, r4, r0.y
+	add r2.xz, r2, r4.xxyy
+	mov r2.y, -c9.y
+'''
+# r11 = level, hit, colour step; r10.x = how bright, r8 = the paint (its w stays)
+SHINE = '''
+	mov r11.x, c4.x
+	add r11.x, r11.x, -c9.y
+	frc r10.xy, r11.x
+	add r11.z, r11.x, -r10.x
+	mul r11.x, r10.x, c30.x
+	add r10.x, r5.x, -c5.y
+	frc r10.xy, r10.x
+	mul r10.x, r10.x, c30.z
+	add r10.x, c9.y, -r10.x
+	max r10.x, r10.x, c21.z
+	mul r11.y, r10.x, r10.x
+	mov r6, c[a0.x + 63]
+	mul r7.x, r5.x, r6.w
+	mad r7.x, %s, -r6.z, r7.x
+	frc r7.xy, r7.x
+	add r7.x, c9.y, -r7.x
+	mul r7.x, r7.x, r7.x
+	mad r10.x, r7.x, r6.y, r6.x
+	mov r8, c[a0.x + 79]
+	mad r10.x, r11.y, r8.y, r10.x
+	mul r10.x, r10.x, r11.x
+	mul r10.z, %s, r8.x
+'''
+import looks
+LOOKS = {**TWO, 26: (0, 0, .05, 0), **looks.table([((a * 10, b * 10, t * 10, z), *more) for (a, b, t, z), *more in looks.HEADS.values()])}       # the meshes are in 10 m
+WHITE = '\tadd r9.xyz, r9, r8.w\n'
+if FEED:
+    ZOOM = BEAM.replace('mul r7.x, r7.x, v2.x', 'mul r7.x, r7.x, v2.x\n\tmul r7.x, r7.x, r8.z'); assert ZOOM != BEAM
+    SHADERS['ncbm'] = effect(DECODE + AIM + SHINE % ('v3.x', 'v3.y') + ZOOM + hue('r10.z', real=True) + WHITE + '''
+	mul oD0, r9, r10.x
+	mad oT0.x, v2.x, c9.x, c9.x
+	mul r1.y, v2.y, c13.w
+	max oT0.y, v2.y, r1.y
+''', {**LOOKS, 13: (0.085, 0.006, 1.15, -0.25)})
+else:
+    SHADERS['ncbm'] = effect(HEADDIR + BEAM + hue('v3.y') + PULSE + '''
 	mul oD0, r9, r10.x
 	mov r0, v2
 	mad oT0.x, r0.x, c9.x, c9.x
@@ -457,7 +519,7 @@ SHADERS['ncbm'] = effect(HEADDIR + BEAM + hue('v3.y') + PULSE + '''
 ''', {**HEADC, 13: (0.085, 0.006, 1.15, -0.25)})          # length below 0: a searchlight, up into the sky
 
 # where those beams land on the floor: same head, same phase
-SHADERS['ncsp'] = effect(HEADDIR + '''
+SHADERS['ncsp'] = effect((DECODE + AIM + SHINE % ('v3.x', 'v3.y') if FEED else HEADDIR) + '''
 	mov r3, v0
 	mul r2.xz, r2, r3.y
 	add r4.xz, r2, r3
@@ -465,10 +527,42 @@ SHADERS['ncsp'] = effect(HEADDIR + '''
 	mad r4.xz, r5.xxyy, c13.x, r4
 	mov r4.y, c13.y
 	mov r4.w, c9.y
-''' + OUT + CORNERUV + hue('v3.y') + PULSE + '\tmul oD0, r9, r10.x\n', {**HEADC, 13: (0.105, 0.0035, 0, 0)})
+''' + OUT + CORNERUV + (hue('r10.z', real=True) + WHITE if FEED else hue('v3.y') + PULSE) + '\tmul oD0, r9, r10.x\n', {**(LOOKS if FEED else HEADC), 13: (0.105, 0.0035, 0, 0)})
 
 # ---- laser fans: a flat fan of rays that rocks and opens (uv2 = phase, hue) ------------------
-SHADERS['nclz'] = effect('''
+if FEED:
+    # uv2 = (phase, colour); the rows: opening, roll, roll swing, swings; height, up and down, -, its swings
+    SHADERS['nclz'] = effect(DECODE + GLIDE % 47 + '''
+	mov r6, c[a0.x + 47]
+	mov r4.x, r3.w
+	mov r4.y, r6.w
+	mul r4.xy, r4, r5.x
+	add r4.xy, r4, v3.x
+''' + sine('r4', 'r7') + '''
+	mul r4.xy, r4, r0.y
+	mad r3.y, r4.x, r3.z, r3.y
+	// left and right mirror each other
+	slt r7.x, v0.x, c21.z
+	mad r7.x, r7.x, -c9.z, c9.y
+	mul r2.x, r3.y, r7.x
+	add r2.y, r2.x, c23.w
+	mad r8.y, r4.y, r6.y, r6.x
+''' + sine('r2', 'r7') + '''
+	mul r3.x, r3.x, v2.x
+	mul r4.x, r3.x, -r2.y
+	mad r4.y, r3.x, r2.x, r8.y
+	mov r4.z, c11.z
+	mul r4.xyz, r4, v2.y
+	add r4.xyz, r4, v0
+	mov r4.w, c9.y
+''' + OUT + feed() + '\tmad r10.x, r11.y, c9.x, c9.y\n\tmul r11.x, r11.x, r10.x\n' + hue('v3.y', real=True) + '''
+	mul r9.xyz, r9, r11.x
+	mov oD0, r9
+	mad oT0.x, v2.x, c9.x, c9.x
+	mov oT0.y, v2.y
+''', {**TWO, 11: (0.5, 0.95, 2.3, 0), **looks.table(looks.LASERS.values())})
+else:
+    SHADERS['nclz'] = effect('''
 	mov r0, c8.x
 	mul r0.xy, r0, c10.xy
 	add r0.xy, r0, v3.x
@@ -528,7 +622,7 @@ SHADERS['ncmb'] = effect('''
 	add r4.xyz, r4, v0
 	mov r4.w, c9.y
 	mov r7.x, c13.z
-''' + BILL + OUT + CORNERUV + (feed() + '\tmul r8.y, v3.x, c14.x\n' if FEED else '') + hue('r8.y' if FEED else 'v3.x') + ('\tmad r9.xyz, r9, c13.w, c13.w\n\tadd r10.x, r11.x, c14.y\n\tmul oD0, r9, r10.x\n' if FEED else '\tmad oD0, r9, c13.w, c13.w\n'),
+''' + BILL + OUT + CORNERUV + (feed() + '\tmul r8.y, v3.x, c14.x\n' if FEED else '') + hue('r8.y' if FEED else 'v3.x', real=FEED) + ('\tmad r9.xyz, r9, c13.w, c13.w\n\tadd r10.x, r11.x, c14.y\n\tmul oD0, r9, r10.x\n' if FEED else '\tmad oD0, r9, c13.w, c13.w\n'),
     {14: (.12, .02, 0, 0), 10: (1.985, 0.185, 1.335, 0), 11: (-1.985, -0.695, -1.435, 0), 13: (SPIN, 0.25, 0.0125, 0.36)})
 
 # ---- soft glow of a lamp (uv2 = hue, size). Normal (1, 0, 0): a blinder, that flashes on every beat, z = how much later (NightClub.py shows it at the drops)
@@ -537,7 +631,10 @@ if FEED:
     SHADERS['ncgl'] = effect('''
 	mov r4, v0
 	mov r7.x, v3.y
-''' + BILL + OUT + CORNERUV + feed('v3.x') + '\tmov r7.y, r11.y\n' + hue('v3.x') + LAMP + RANK + chase('v3.x') + '''
+''' + BILL + OUT + CORNERUV + DECODE + '\tmov a0.x, r1.w\n' + SHINE % ('v1.x', 'v3.x') + '\tmov r7.y, r11.y\n' + hue('r10.z', real=True) + WHITE + '''
+	slt r5.w, v1.x, c21.z
+	mul r5.w, r5.w, r11.x
+	max r10.x, r10.x, r5.w
 	slt r5.z, v1.z, -c9.x
 	slt r5.y, v1.y, -c9.x
 	add r5.x, c9.y, -r5.y
@@ -563,7 +660,7 @@ if FEED:
 	mul r3.x, r3.x, r3.y
 	mad r3.x, r7.y, r5.z, r3.x
 	mad oD0, c11, r3.x, r9
-''', {**LAMPC, 11: (1.0, .90, .74, .75)})
+''', {**LOOKS, 11: (1.0, .90, .74, .75), 24: (.25, .5, 16.0, 2.6)})
 else:
     SHADERS['ncgl'] = effect('''
 	mov r4, v0

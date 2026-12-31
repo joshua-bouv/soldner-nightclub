@@ -1000,8 +1000,9 @@ def moving_heads(pre, heads, room, length=1.0, group=''):
             g = i % 2; k = seen[g] = seen.get(g, -1) + 1
             place = .04 + g * .1 + .66 * (k * 5 % 12) / 12
             if group: g = group[1] in 'lrj'                        # a group: one colour, y below 0: all its lamps together
+            ph = i / ((16, 8)[r] if group else ring[r])                                        # its place in the ring
             beam.t2[-4:] = spot.t2[-4:] = [(ph, g * .5)] * 4; glow.t2[-4:] = [(g * .5, .055)] * 4
-            beam.n[-4:] = spot.n[-4:] = glow.n[-4:] = [unit(.02, -.2) if group else unit(.7 * place, .7 * i / ring[r])] * 4
+            beam.n[-4:] = spot.n[-4:] = glow.n[-4:] = [unit(ph, 0)] * 4
     return beam, spot, glow
 
 
@@ -1028,7 +1029,7 @@ def lights():
         x, i, r = h[0], h[3], h[4]
         return 'ij'[i % 2] if r else 'f' if min(i, 16 - i) < 3 else 'k' if min(i, 16 - i) > 5 else 'lr'[x > 0]
     out = [p for g in 'flrkij' for p in moving_heads('', [h for h in HEADS if side(h) == g], HALL, group='_' + g)] if FEED else list(moving_heads('', HEADS, HALL))
-    fans = [(x, 6.0 if k in (0, 3) else 3.4, on(LEDWALL, x) + .3, k * .25, .33 if k in (0, 3) else .83) for k, x in enumerate((-8.6, -3.0, 3.0, 8.6))]
+    fans = [(x, 6.0 if k in (0, 3) else 3.4, on(LEDWALL, x) + .3, k * .25, 0 if k in (0, 3) else .7) for k, x in enumerate((-8.6, -3.0, 3.0, 8.6))]
     out += [lasers('', fans[::3], HALL, group='_u'), lasers('', fans[1:3], HALL, group='_v')] if FEED else [lasers('', fans, HALL)]
     if FEED:                                                 # every blinder on its own; of the truss the two that mirror each other
         for name, spots in [('lr'[s] + str(k), [BLINDERS[6 + 3 * s + k]]) for s in (0, 1) for k in range(3)] + [('t%d' % k, [BLINDERS[k], BLINDERS[5 - k]]) for k in range(3)]:

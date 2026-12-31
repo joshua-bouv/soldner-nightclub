@@ -19,41 +19,73 @@ decl
 asm
 {
 	vs.1.1
+	mov r1.x, c6.z
+	mov r1.y, c5.y
+	mov r5.x, c8.x
+	mul r5.x, r5.x, c30.y
+	add r0.x, r5.x, -r1.x
+	frc r0.xy, r0.x
+	add r0.x, r0.x, -c9.x
+	slt r1.w, r0.x, c21.z
+	add r1.z, r1.x, -r1.y
+	mad r1.w, r1.w, r1.z, r1.y
+	max r0.y, r0.x, -r0.x
+	mul r0.y, r0.y, c23.y
+	min r0.y, r0.y, c9.y
+	mov a0.x, r1.x
+	mov r3, c[a0.x + 31]
+	mov a0.x, r1.y
+	add r4, c[a0.x + 31], -r3
+	mov r1.z, c[a0.x + 47].w
+	mad r1.z, r1.z, c9.z, c9.z
+	mul r1.z, r0.x, r1.z
+	max r1.z, r1.z, c21.z
+	min r1.z, r1.z, c9.y
+	add r2.w, c9.z, -r1.z
+	mul r1.z, r1.z, r2.w
+	mad r3, r4, r1.z, r3
+	mov a0.x, r1.w
+	add r4.xyz, v0, -c26
+	mul r2.xz, r4, r3.xxyy
+	mad r2.x, r4.z, r3.z, r2.x
+	mad r2.z, r4.x, -r3.z, r2.z
+	add r2.z, r2.z, r3.w
+	mov r3, c[a0.x + 47]
+	mul r4.xy, r5.x, r3.w
+	mad r4.xy, v3.x, r3.z, r4
+	add r4.y, r4.y, c23.w
+	frc r4.xy, r4.xy
+	add r4.xy, r4, -c9.x
+	max r6.xy, r4, -r4
+	mad r6.xy, -r6, c9.z, c9.y
+	mul r4.xy, r4, r6
+	mul r4.xy, r4, c9.w
+	mul r4.xy, r4, r3
+	mul r4.xy, r4, r0.y
+	add r2.xz, r2, r4.xxyy
+	mov r2.y, -c9.y
 	mov r11.x, c4.x
 	add r11.x, r11.x, -c9.y
 	frc r10.xy, r11.x
 	add r11.z, r11.x, -r10.x
 	mul r11.x, r10.x, c30.x
-	mov r10.x, c8.x
-	mul r10.x, r10.x, c30.y
-	mov r9.x, c5.y
-	mov r9.y, c6.z
-	add r10.xy, r10.x, -r9
-	frc r10.xy, r10.xy
-	add r10.z, r10.y, -r10.x
-	mov r9.x, v3.y
-	add r9.x, r9.x, r9.x
-	mad r10.x, r10.z, r9.x, r10.x
+	add r10.x, r5.x, -c5.y
+	frc r10.xy, r10.x
 	mul r10.x, r10.x, c30.z
 	add r10.x, c9.y, -r10.x
 	max r10.x, r10.x, c21.z
 	mul r11.y, r10.x, r10.x
-	mov r0, c8.x
-	mul r0.xy, r0, c10.xy
-	add r0.x, r0.x, v3.x
-	mov r1, v3.x
-	mad r0.y, r1.x, c10.z, r0.y
-	frc r0.xy, r0.xy
-	add r0.xy, r0, -c9.x
-	max r1.xy, r0, -r0
-	mad r1.xy, -r1, c9.z, c9.y
-	mul r0.xy, r0, r1
-	mul r0.xy, r0, c9.w
-	mul r2, r0.xyyy, c11
-	mov r2.y, -c9.y
-	mad r3.x, r11.x, c23.x, c23.y
-	mul r2.x, r2.x, r3.x
-	mul r2.z, r2.z, r3.x
+	mov r6, c[a0.x + 63]
+	mul r7.x, r5.x, r6.w
+	mad r7.x, v3.x, -r6.z, r7.x
+	frc r7.xy, r7.x
+	add r7.x, c9.y, -r7.x
+	mul r7.x, r7.x, r7.x
+	mad r10.x, r7.x, r6.y, r6.x
+	mov r8, c[a0.x + 79]
+	mad r10.x, r11.y, r8.y, r10.x
+	mul r10.x, r10.x, r11.x
+	mul r10.z, v3.y, r8.x
 	dp3 r2.w, r2, r2
 	rsq r2.w, r2.w
 	mul r2.xyz, r2, r2.w
@@ -74,16 +106,15 @@ asm
 	mov r7.x, v2.y
 	mad r7.x, r7.x, c13.x, c13.y
 	mul r7.x, r7.x, v2.x
+	mul r7.x, r7.x, r8.z
 	mad r4.xyz, r6, r7.x, r4
 	rcp r9.x, c4.x
 	rcp r9.y, c5.y
 	rcp r9.z, c6.z
 	mul r4.xyz, r4, r9
 	m4x4 oPos, r4, c0
-	mov r8.x, r11.z
-	mul r8.x, r8.x, c21.w
-	add r8.x, r8.x, v3.y
-	add r8.xyz, r8.x, c20
+	mad r8.x, r11.z, c21.w, r10.z
+	add r8.xyz, r8.x, c20.xzyw
 	frc r9.xy, r8.xy
 	frc r8.xy, r8.z
 	mov r9.z, r8.x
@@ -93,40 +124,11 @@ asm
 	max r9.xyz, r9, c21.z
 	min r9.xyz, r9, c21.y
 	mov r9.w, c9.y
-	add r10.x, r11.x, c29.x
-	mad r10.y, r11.y, c29.z, c29.y
-	mul r10.x, r10.x, r10.y
-	mad r10.y, r11.x, c25.x, -v1.x
-	mul r10.y, r10.y, c25.y
-	max r10.y, r10.y, c21.z
-	min r10.y, r10.y, c9.y
-	mul r10.x, r10.x, r10.y
-	mul r1.w, v1.y, c25.z
-	mov r1, c8.x
-	mul r1.x, r1.x, c22.y
-	frc r0.xy, r1.x
-	add r1.x, r1.x, -r0.x
-	mul r0.x, r11.z, c24.y
-	frc r0.xy, r0.x
-	add r0.x, r0.x, r0.x
-	mad r1.y, r1.x, c24.x, r1.w
-	mul r1.z, r1.x, c24.y
-	add r1.z, r1.z, v3.y
-	add r1.z, r1.z, -r1.y
-	mad r1.y, r1.z, r0.x, r1.y
-	frc r1.xy, r1.y
-	slt r1.x, r1.x, c9.x
-	min r1.y, v1.x, v1.y
-	slt r1.y, r1.y, c21.z
-	max r1.x, r1.x, r1.y
-	mad r1.y, r11.x, c23.z, c23.w
-	max r1.x, r1.x, r1.y
-	mul r10.x, r10.x, r1.x
+	add r9.xyz, r9, r8.w
 	mul oD0, r9, r10.x
-	mov r0, v2
-	mad oT0.x, r0.x, c9.x, c9.x
-	mul r1.y, r0.y, c13.w
-	max oT0.y, r0.y, r1.y
+	mad oT0.x, v2.x, c9.x, c9.x
+	mul r1.y, v2.y, c13.w
+	max oT0.y, v2.y, r1.y
 };
 
 PixelShader PS =
@@ -169,13 +171,73 @@ technique t0
 		VertexShaderConstant[21] = { 6.0, 1.0, 0.0, 0.27 };
 		VertexShaderConstant[22] = { 0.583333, 2.333333, 0.65, 0.0 };
 		VertexShaderConstant[30] = { 1.1111111, 0.1458333, 21.3333333, 0.27 };
-		VertexShaderConstant[10] = { 0.1070000, 0.1510000, 1.7000000, 0.0000000 };
-		VertexShaderConstant[11] = { 0.8500000, 0.0000000, 0.6000000, 0.0000000 };
 		VertexShaderConstant[13] = { 0.0850000, 0.0060000, 1.1500000, -0.2500000 };
-		VertexShaderConstant[23] = { 0.7000000, 0.3000000, 4.0000000, -3.2000000 };
-		VertexShaderConstant[24] = { 0.2500000, 0.5000000, 16.0000000, 2.6000000 };
-		VertexShaderConstant[25] = { 0.7000000, 7.1428571, 2.8571429, 0.0000000 };
-		VertexShaderConstant[29] = { 0.1200000, 0.1600000, 1.2500000, 5.0000000 };
+		VertexShaderConstant[23] = { 16.0000000, 10.6666667, 32.0000000, 0.2500000 };
+		VertexShaderConstant[26] = { 0.0000000, 0.0000000, 0.0500000, 0.0000000 };
+		VertexShaderConstant[32] = { 0.0000000, 0.0000000, 0.0000000, 0.0000000 };
+		VertexShaderConstant[33] = { -0.3000000, 0.2000000, 0.0000000, 0.0000000 };
+		VertexShaderConstant[34] = { -1.2900000, -1.2900000, 0.0000000, 0.0000000 };
+		VertexShaderConstant[35] = { -0.9000000, -0.7000000, 1.3000000, 0.0000000 };
+		VertexShaderConstant[36] = { 1.5000000, 0.4000000, 0.0000000, 0.2200000 };
+		VertexShaderConstant[37] = { -0.6000000, -0.6000000, 1.6000000, 0.0000000 };
+		VertexShaderConstant[38] = { -3.0000000, 0.0000000, 0.0000000, 0.1000000 };
+		VertexShaderConstant[39] = { 1.0000000, 0.3000000, 0.0000000, 0.4000000 };
+		VertexShaderConstant[40] = { 0.6000000, 0.3000000, 0.0000000, 0.0000000 };
+		VertexShaderConstant[41] = { -1.2000000, -1.4000000, 0.0000000, -1.1000000 };
+		VertexShaderConstant[42] = { 2.2000000, 0.0000000, 0.0000000, 0.1500000 };
+		VertexShaderConstant[43] = { 1.0000000, -1.2000000, 1.0000000, 0.0000000 };
+		VertexShaderConstant[44] = { -1.2900000, -1.2900000, 0.0000000, 0.0000000 };
+		VertexShaderConstant[45] = { -0.3000000, 0.2000000, 0.0000000, 0.0000000 };
+		VertexShaderConstant[46] = { 0.0000000, 0.0000000, 0.0000000, 0.0000000 };
+		VertexShaderConstant[47] = { -0.4000000, -1.2900000, 0.0000000, 0.0000000 };
+		VertexShaderConstant[48] = { 0.0000000, 0.0000000, 0.0000000, 0.0000000 };
+		VertexShaderConstant[49] = { 0.3500000, 0.2500000, 1.0000000, 1.0000000 };
+		VertexShaderConstant[50] = { 0.0000000, 0.0000000, 0.0000000, 1.0000000 };
+		VertexShaderConstant[51] = { 0.0000000, 0.0000000, 2.0000000, 2.0000000 };
+		VertexShaderConstant[52] = { 0.0000000, 0.0000000, 0.0000000, 16.0000000 };
+		VertexShaderConstant[53] = { 0.3000000, 0.3000000, 1.0000000, 4.0000000 };
+		VertexShaderConstant[54] = { 0.4500000, 0.1000000, 0.0000000, 4.0000000 };
+		VertexShaderConstant[55] = { 0.1000000, 0.9000000, 0.0000000, 4.0000000 };
+		VertexShaderConstant[56] = { 0.5500000, 0.4000000, 2.0000000, 4.0000000 };
+		VertexShaderConstant[57] = { 0.0000000, 0.0000000, 0.0000000, 8.0000000 };
+		VertexShaderConstant[58] = { 0.2000000, 0.1500000, 0.0000000, 2.0000000 };
+		VertexShaderConstant[59] = { 0.6000000, 0.6000000, 5.0000000, 4.0000000 };
+		VertexShaderConstant[60] = { 0.5200000, 0.5200000, 4.0000000, 2.0000000 };
+		VertexShaderConstant[61] = { 0.7000000, 0.0500000, 0.0000000, 2.0000000 };
+		VertexShaderConstant[62] = { 0.0000000, 0.0000000, 0.0000000, 4.0000000 };
+		VertexShaderConstant[63] = { 0.0000000, 0.6000000, 0.0000000, 2.0000000 };
+		VertexShaderConstant[64] = { 0.7500000, 0.0000000, 0.0000000, 0.0000000 };
+		VertexShaderConstant[65] = { 0.7000000, 0.0000000, 0.0000000, 0.0000000 };
+		VertexShaderConstant[66] = { 0.8000000, 0.0000000, 0.0000000, 0.0000000 };
+		VertexShaderConstant[67] = { 0.3500000, 1.3000000, 4.0000000, 8.0000000 };
+		VertexShaderConstant[68] = { 0.7500000, 0.0000000, 0.0000000, 0.0000000 };
+		VertexShaderConstant[69] = { 0.4500000, 1.2000000, 2.0000000, 8.0000000 };
+		VertexShaderConstant[70] = { 0.4500000, 1.2000000, 8.0000000, 8.0000000 };
+		VertexShaderConstant[71] = { 0.6000000, 0.0000000, 0.0000000, 0.0000000 };
+		VertexShaderConstant[72] = { 0.4500000, 0.9000000, 1.0000000, 8.0000000 };
+		VertexShaderConstant[73] = { 0.7000000, 0.0000000, 0.0000000, 0.0000000 };
+		VertexShaderConstant[74] = { 0.4500000, 1.2000000, 4.0000000, 8.0000000 };
+		VertexShaderConstant[75] = { 0.4500000, 1.1000000, 3.0000000, 8.0000000 };
+		VertexShaderConstant[76] = { 0.8000000, 0.0000000, 0.0000000, 0.0000000 };
+		VertexShaderConstant[77] = { 0.7500000, 0.0000000, 0.0000000, 0.0000000 };
+		VertexShaderConstant[78] = { 0.0400000, 1.5000000, 2.0000000, 4.0000000 };
+		VertexShaderConstant[79] = { 0.7500000, 0.0000000, 0.0000000, 0.0000000 };
+		VertexShaderConstant[80] = { 0.0000000, 0.0000000, 0.8000000, 0.1500000 };
+		VertexShaderConstant[81] = { 0.4000000, 0.0000000, 0.9000000, 0.0000000 };
+		VertexShaderConstant[82] = { 0.0000000, 0.0000000, 0.6000000, 0.3500000 };
+		VertexShaderConstant[83] = { 0.0000000, 0.0000000, 0.9000000, 0.3500000 };
+		VertexShaderConstant[84] = { 1.4000000, 0.9000000, 1.9000000, 0.3500000 };
+		VertexShaderConstant[85] = { 1.4000000, 0.0000000, 1.2500000, 0.0500000 };
+		VertexShaderConstant[86] = { 1.4000000, 0.0000000, 1.2000000, 0.0500000 };
+		VertexShaderConstant[87] = { 1.4000000, 0.9000000, 1.3000000, 0.1000000 };
+		VertexShaderConstant[88] = { 1.0000000, 0.1500000, 1.1000000, 0.0000000 };
+		VertexShaderConstant[89] = { 0.0000000, 0.8000000, 1.0000000, 0.3000000 };
+		VertexShaderConstant[90] = { 1.4000000, 0.0000000, 1.1000000, 0.0500000 };
+		VertexShaderConstant[91] = { 0.7000000, 0.0000000, 1.1000000, 0.0500000 };
+		VertexShaderConstant[92] = { 0.0000000, 0.3000000, 0.8000000, 0.2000000 };
+		VertexShaderConstant[93] = { 0.7000000, 0.3000000, 1.0000000, 0.1000000 };
+		VertexShaderConstant[94] = { 0.0000000, 0.0000000, 1.6000000, 0.2500000 };
+		VertexShaderConstant[95] = { 1.4000000, 0.3000000, 0.9000000, 0.1000000 };
 		VertexShader = <VS>;
 		PixelShader = <PS>;
 	}

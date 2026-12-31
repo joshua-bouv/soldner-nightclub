@@ -81,10 +81,8 @@ asm
 	max r10.x, r10.x, c21.z
 	mul r11.y, r10.x, r10.x
 	mul r8.y, v3.x, c14.x
-	mov r8.x, r11.z
-	mul r8.x, r8.x, c21.w
-	add r8.x, r8.x, r8.y
-	add r8.xyz, r8.x, c20
+	mad r8.x, r11.z, c21.w, r8.y
+	add r8.xyz, r8.x, c20.xzyw
 	frc r9.xy, r8.xy
 	frc r8.xy, r8.z
 	mov r9.z, r8.x

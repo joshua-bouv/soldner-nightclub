@@ -5,12 +5,6 @@ import bisect, json, os, re, subprocess
 import numpy as np
 FF, SR, HOP = 'ffmpeg', 44100, 220
 CALM, GROOVE, PEAK, DARK, DROP, FLASH, RUSH = range(7)
-LEVEL = (.4, .75, .95, 0, 1, .85, 1)         # of each look, when the song brings no levels of its own
-# the normal club's set (music.py): (beat, 0..1), a line between the points, jumps stay jumps; dark only just before the drops
-CLUB = [(0, .5), (31.9, .62), (32, .72), (47.9, .75), (48, .45), (61.9, .72), (62, 0), (63.9, 0), (64, 1), (191.9, .97), (192, .5), (223.9, .55), (224, .66), (253.9, .78), (254, 0), (255.9, 0),
-        (256, 1), (319.9, .95), (320, .5), (351.9, .62), (352, .74), (381.9, .82), (382, 0), (383.9, 0), (384, 1), (447.9, .97), (448, .66), (463.9, .7), (464, .92), (479.9, .88), (480, .76), (511.9, .76),
-        (512, .92), (527.9, .88), (528, .76), (559.9, .74), (560, .48), (607.9, .55), (608, .62), (631.9, .85), (632, .95), (637.9, 1), (638, 0), (639.9, 0), (640, 1), (671.9, .88), (672, .78), (735.9, .72),
-        (736, .8), (783.9, .76), (784, .95), (800, .9)]
 GAP = .97                                   # beats between two hits of the same lamps, and of the whole room
 
 
@@ -28,29 +22,54 @@ def look(cues, b):
     return cues[max(0, bisect.bisect_right([c[0] for c in cues], b) - 1)][1]
 
 
-def drums(e, bpm, beats, late):
-    """(beat, strength) of the kicks, of the snares and of the hats: only the places where the pattern has one, at the time it is really played"""
+BANDS = ((40, 120, .025), (1200, 5000, .010), (7000, 14000, .008))    # kick, snare, hat: from, to (Hz), how long a look (s)
+RISE = 6                                    # dB: a drum makes its band jump at least this much, a chord or a voice does not
+
+
+def hear(path, bpm, beats, late):
+    """what a listener hears. rise[kick, snare, hat][quarter beat]: how far the band jumps there, dB; near[...]: how close to its loud places it gets, dB;
+    spec[beat][28 bands] and loud[beat], bass, top: how loud, dB"""
+    x = np.frombuffer(subprocess.run([FF, '-v', 'error', '-i', path, '-ac', '1', '-ar', str(SR), '-f', 'f32le', '-'], capture_output=True, check=True).stdout, 'f4')
+    x = np.pad(x, (0, max(0, int((late + (beats + 2) * 60 / bpm) * SR) - len(x)))); grid = np.arange(beats * 4) / 4; rise, near = np.zeros((2, 3, beats * 4))
+    for k, (lo, hi, w) in enumerate(BANDS):
+        es, n, pad = [], SR * 60, SR; w = int(w * SR)
+        for i in range(0, len(x), n):                                   # a minute at a time
+            y = x[max(0, i - pad):i + n + pad]; f = np.fft.rfftfreq(len(y), 1 / SR); X = np.fft.rfft(y); X[(f < lo) | (f >= hi)] = 0
+            z = np.fft.irfft(X, len(y)); z = np.pad(z, (pad if i == 0 else 0, w)); c = np.concatenate([[0], np.cumsum(z ** 2)])
+            at = pad + np.arange(-i % HOP, min(n, len(x) - i), HOP); es.append(10 * np.log10((c[at + w] - c[at]) / w + 1e-8).astype('f4'))
+        e = np.concatenate(es); tb = ((np.arange(len(e)) * HOP + w / 2) / SR - late) * bpm / 60; hop = HOP / SR; a, b, m = int(.09 / hop), int(.055 / hop), int(.01 / hop); loud = np.percentile(e, 95)
+        for q, j in enumerate(np.searchsorted(tb, grid)):
+            top = e[j:j + b].max(); rise[k, q] = top - np.median(e[max(0, j - a):max(1, j - m)]); near[k, q] = top - loud
+    edge = np.geomspace(40, 14000, 29); spec, loud, bass, high = np.zeros((beats, 28)), np.zeros(beats), np.zeros(beats), np.zeros(beats); n = int(60 / bpm * SR); f = np.fft.rfftfreq(n, 1 / SR)
+    for b in range(beats):
+        i = max(0, int((late + b * 60 / bpm) * SR)); e = np.abs(np.fft.rfft(x[i:i + n])) ** 2 / n ** 2; c = np.concatenate([[0], np.cumsum(e)]); db = lambda lo, hi: 10 * np.log10(c[np.searchsorted(f, hi)] - c[np.searchsorted(f, lo)] + 1e-9)
+        spec[b] = [db(p, q) for p, q in zip(edge, edge[1:])]; loud[b], bass[b], high[b] = db(30, 14000), db(30, 130), db(6000, 11000)
+    return dict(rise=rise, near=near, spec=spec, loud=loud, bass=bass, top=high)
+
+
+def drums(h, e, bpm, beats, late):
+    """(beat, strength) of the kicks, of the snares and of the hats, at the time they are really played; how many play in a beat, over the 8 beats around it"""
     t = (np.arange(len(e)) * HOP / SR - late) * bpm / 60
-    l = np.log1p(20 * np.sqrt(e)); up = np.maximum(l[3:] - l[:-3], 0); tb = t[1:-2]
-    out = []
-    for o in (up[:, 0], up[:, 1] + up[:, 2], up[:, 4]):
-        hits, tops = [], []
-        for s in range(0, beats, 32):
-            peak = np.zeros((4, 32)); when = np.zeros((4, 32))
-            for r in range(4):
-                for k in range(32):
-                    b = s + r * 8 + k / 4; i, j = np.searchsorted(tb, (b - .09, b + .09))
-                    if j > i: q = i + int(o[i:j].argmax()); peak[r, k], when[r, k] = o[q], tb[q]
-            mean = peak.mean(0); top = mean.max(); tops.append(top)
-            hits += [(max(0, float(when[r, k])), float(peak[r, k] / top), float(peak[r, k])) for r in range(4) for k in range(32) if mean[k] > .42 * top and mean[k] >= max(mean[k - 1], mean[(k + 1) % 32]) and peak[r, k] > .4 * top]
-        least = .45 * np.percentile(tops, 75)                          # a voice or a chord in a quiet part is no drum
-        out.append(sorted(h[:2] for h in hits if h[2] > least))
-    return out
+    l = np.log1p(20 * np.sqrt(e)); up = np.maximum(l[3:] - l[:-3], 0); tb = t[1:-2]; out, many = [], np.zeros(beats)
+    for k, o in enumerate((up[:, 0], up[:, 2], up[:, 4])):
+        hits = []
+        for q in np.flatnonzero((h['rise'][k] > RISE) & (h['near'][k] > -18)):
+            i, j = np.searchsorted(tb, (q / 4 - .06, q / 4 + .12)); hits.append((max(0., float(tb[i + int(o[i:j].argmax())]) if j > i else q / 4), float(h['rise'][k, q] + h['near'][k, q] / 2)))
+            many[q // 4] += (1, 1, .5)[k]
+        out.append(hits)
+    return out, np.convolve(np.pad(many, (4, 3), 'edge'), np.ones(8) / 8, 'valid')
 
 
-def thin(hits, gap=GAP):
+def size(h, plays, b):
+    """how big a drop is: what the 8 beats after it have more than the 8 before; nothing without drums"""
+    step = lambda x: float(np.mean(x[b:b + 8]) - np.mean(x[max(0, b - 9):max(1, b - 1)]))
+    if b < 8 or plays[min(len(plays) - 1, b + 4)] < .6: return 0
+    return max(0, step(h['loud'])) / 5 + max(0, min(1, step(h['bass']) / 10)) + max(0, min(1, step(h['top']) / 12)) + min(1, max(0, plays[min(len(plays) - 1, b + 4)] - plays[max(0, b - 5)]) / 2)
+
+
+def thin(hits, gap=None):
     """the strongest first, none closer than gap"""
-    out = []
+    out, gap = [], gap or GAP
     for b, s in sorted(hits, key=lambda h: -h[1]):
         i = bisect.bisect(out, b)
         if (i == 0 or b - out[i - 1] >= gap) and (i == len(out) or out[i] - b >= gap): out.insert(i, b)
@@ -65,7 +84,7 @@ def spaced(times, gap):
 
 
 def follow(e, bpm, beats, late):
-    """how much the music plays at every quarter beat (0..1), its accents [(beat, 0..1)] and its rolls [(beat, beats)]"""
+    """how much the music plays at every quarter beat (0..1), its accents [(beat, 0..1, more)] and its rolls [(beat, beats)]"""
     t = (np.arange(len(e)) * HOP / SR - late) * bpm / 60; grid = np.arange(beats * 4) / 4
     def mean(x, before, after):
         c = np.concatenate([[0], np.cumsum(x, dtype='f8')]); i, j = np.searchsorted(t, grid - before), np.searchsorted(t, grid + after); j = np.maximum(j, i + 1); j = np.minimum(j, len(x)); i = np.minimum(i, j - 1)
@@ -89,20 +108,9 @@ def follow(e, bpm, beats, late):
         while n < beats and many[n]: n += 1
         if 2 <= n - b <= 16 and many[max(0, b - 16):b].mean() < .4: rolls.append((b, n - b))
         b = max(n, b + 1)
-    tracks = [part(db(0, .05, .5), 14), part(db(1, .1, .9), 14), part(db(4, .1, .9), 16)]            # the bass, the middle and the highs on their own
-    for x in tracks:
-        for i in range(1, len(x)): x[i] = max(x[i], x[i - 1] - .2)
-    return en, accents, rolls, tracks
+    return en, accents, rolls
 
 
-# the lamps in groups: heads front, left, right, back and two rings inside; what each listens to: (track, which of its hits), the first ones stay on the longest
-HEADS, FANS = ('f', 'l', 'r', 'k', 'i', 'j'), ('u', 'v')
-PARTS = [
-    dict(i=(2, 0), j=(2, 1), f=(0, None), l=(1, 0), r=(1, 1), k=(0, None)),
-    dict(f=(1, None), l=(0, 0), r=(0, 1), i=(2, 0), j=(2, 1), k=(1, None)),
-    dict(l=(1, None), r=(1, None), i=(0, 0), j=(0, 1), f=(2, 0), k=(2, 1)),
-    dict(j=(1, 1), i=(1, 0), l=(2, 0), r=(2, 1), f=(0, None), k=(0, None))]
-ON = (0, .3, .42, .54, .64, .72)                                    # the level from which one more group joins
 BLINDS = ('l0', 'l1', 'l2', 'r0', 'r1', 'r2', 't0', 't1', 't2')     # the towers from the bottom up, the truss from the outside in
 RUNS = [{'l0': 0, 'r0': 0, 'l1': 1, 'r1': 1, 'l2': 2, 'r2': 2, 't0': 3, 't1': 4, 't2': 5},                          # up both towers and in to the middle
         {'l0': 0, 'l1': 1, 'l2': 2, 't0': 3, 'r2': 0, 'r1': 1, 'r0': 2, 't1': 1, 't2': 2},                          # up on the left, down on the right
@@ -119,37 +127,6 @@ def packed(hits, beats):
     return ''.join(out)
 
 
-def groups(lv, tracks, hits, accents, rolls, steps, dark, flash, beats):
-    """{group: (level, hits)} of the heads and the laser fans"""
-    n = beats * 4; level = {g: np.zeros(n) for g in HEADS + FANS}; mine = {g: [] for g in HEADS + FANS}
-    heard = [np.clip((x[:n] - .25) / .5, 0, 1) for x in tracks]
-    calm = np.convolve(np.pad(lv, 4, 'edge'), np.ones(9) / 9, 'valid')
-    rolling = np.zeros(n, bool)
-    for b, k in rolls: rolling[int(b * 4):int((b + k) * 4)] = True
-    at = lambda b: min(n - 1, max(0, int(b * 4 + .5)))
-    grid = np.arange(n) // 4; every = grid // 8 % 4; full = np.zeros(n, bool)       # every 8 beats others rest, the fourth time none; none after a drop
-    for b in flash: full[int(b * 4):int(b * 4) + 32] = True
-    rest = {g: ~full & (every == k) for k, who in enumerate((('k', 'u'), ('l', 'r', 'v'), ('i', 'j', 'u'))) for g in who}
-    rest['v'], rest['u'] = ~full & (every == 1), ~full & ((every == 0) | (every == 2)); rest['f'] = np.zeros(n, bool)
-    for s, (p, q) in enumerate(zip(steps, steps[1:] + [beats])):
-        for k, (g, (track, which)) in enumerate(PARTS[s % len(PARTS)].items()):
-            z = slice(p * 4, q * 4); gate = np.clip((calm[z] - ON[k]) / .08, 0, 1) if k else 1
-            own = heard[track][z] if k else np.maximum(heard[track][z], .8)
-            level[g][z] = lv[z] * gate * np.maximum(own, np.where(full[z], .9, 0)) * ~(rest[g][z] & (k > 0))
-            mine[g] += [(b, f) for i, (b, f) in enumerate(h for h in hits[track] if p <= h[0] < q) if which is None or i % 2 == which]
-        for k, g in enumerate(FANS):                                # the lasers: the highs, only when a lot plays
-            z = slice(p * 4, q * 4); level[g][z] = np.clip((calm[z] - (.6, .74)[k ^ s % 2]) / .06, 0, 1) * lv[z] * heard[2][z] * ~rest[g][z]
-            mine[g] += [(b, f) for i, (b, f) in enumerate(h for h in hits[2] if p <= h[0] < q) if i % 2 == k]
-    for g in level: mine[g] = [h for h in mine[g] if level[g][at(h[0])] > .1 and not rolling[at(h[0])]] + [(b, 2) for b, f, r in accents if f > .8 and level[g][at(b)] > .1]
-    for b, k in rolls:                                              # a roll runs round the room
-        for i in range(int(k * 4)): mine[('f', 'l', 'i', 'r', 'j', 'k')[i % 6]].append((b + i / 4, 1.5))
-        z = slice(int(b * 4), int((b + k) * 4))
-        for g in HEADS: level[g][z] = np.maximum(level[g][z], .8 * lv[z])
-    for d, u in dark:
-        for g in level: level[g][int(d * 4):int(u * 4)] = 0
-    return {g: (''.join(chr(48 + int(round(v * 70))) for v in np.clip(level[g], 0, 1)), packed(thin(mine[g]), beats)) for g in level}
-
-
 def blinds(flash, bursts, rolls, beats):
     """{lamp: hits} of the blinders: all at once, or a run over the lamps in one of four orders; upwards in a roll"""
     out = {g: [(b, 3) for b in flash] for g in BLINDS}
@@ -161,66 +138,70 @@ def blinds(flash, bursts, rolls, beats):
     return {g: packed(thin(out[g]), beats) for g in BLINDS}
 
 
-def make(path, bpm, beats, cues, levels=None, late=.0251, hand=.4):
-    """late: where beat 1 is in the file, seconds (an MP3 of music.py: 25 ms, the encoder's delay); hand: how much of the level comes from levels or the looks, the rest from what is heard"""
-    e = bands(path) if isinstance(path, str) else path
-    en, accents, rolls, tracks = follow(e, bpm, beats, late)
-    kick, snare, hats = drums(e, bpm, beats, late)
-    plays = lambda b: look(cues, b + .1) != DARK and en[min(len(en) - 1, int(b * 4 + 1))] > .3
-    kick, snare, hats = [[h for h in l if plays(h[0])] for l in (kick, snare, hats)]
-    ha, hb = thin(kick), thin(snare)
-    room = thin([(t, s * 1.1) for t, s in snare] + kick)
-    # the blinders: all at once where the music comes back, then a burst that runs from lamp to lamp; bursts at the accents and rolls, the strongest first
-    drop = [at for at, what in cues if what == DROP]
-    want = [(at, 2, 8) for at, what in cues if what == DROP and (hand or en[min(len(en) - 1, int(at) * 4 + 2)] > .7)] + [(b, 1.5, n) for b, n in rolls if n >= 3 and (b + n) % 4 == 0 and en[b * 4:(b + n) * 4].mean() > .45 and en[min(len(en) - 1, (b + n) * 4 + 4)] > .7] + [(b, f, 3 + round(5 * f)) for b, f, r in accents]
-    for i, (at, what) in enumerate(cues):
-        if what == RUSH: want.append((at, 1.6, (cues[i + 1][0] if i + 1 < len(cues) else beats) - at))
-        if what == FLASH and hand: want.append((at, .8, 4))
+BIG = .8                                    # size() of a drop that gets everything; three quarters will do after a dark
+MOST = .08                                  # of all beats have blinders
+
+
+def make(path, bpm, beats, cues, late=.0251, own=()):
+    """late: where beat 1 is in the file, seconds (an MP3 of music.py: 25 ms, the encoder's delay); own: looks written by hand (looks.py)"""
+    import looks
+    global GAP
+    GAP = max(.97, bpm / 60 / 2.98)              # never more than 3 flashes in a second
+    e, h = bands(path), hear(path, bpm, beats, late)
+    en, accents, rolls = follow(e, bpm, beats, late)
+    hits, plays = drums(h, e, bpm, beats, late)
     dark = [(c[0], n[0]) for c, n in zip(cues, cues[1:] + [(beats, 0)]) if c[1] == DARK]
-    bursts = []
-    def put(b, n):
-        n = min([n, 12, beats - b] + [d - b for d, _ in dark if d >= b] + [p - b for p, _ in bursts if p > b])
-        if n < 2 or any(d <= b < u for d, u in dark) or any(p <= b < p + l + 3 for p, l in bursts): return
-        bursts.append((b, n)); bursts.sort()
-    for b, f, n in sorted(want, key=lambda w: -w[1]):
-        if f >= .6: put(b, n)
-    for b in range(0, beats - 4, 8):                                 # a long loud part without any accent: one on the line of 8 bars
-        if b % 32 == 28 and en[b * 4:b * 4 + 16].min() > .85 and not any(p + l > b - 20 and p < b + 12 for p, l in bursts): put(b, 4)
-    flash = sorted(set(thin([(b, 2) for b in drop if (b, 2, 8) in want] + [(b, f) for b, f, r in accents if r > .3 and f > .8], 8)))
-    room = thin([(t, 2) for t in flash] + [(t, 1) for t in room])
-    # level: what is heard, with the song's own points or looks; black only where the looks say so
-    grid = np.arange(beats * 4) / 4; lv = en
-    if hand:
-        own = np.interp(grid, *zip(*levels)) if levels else np.array([LEVEL[look(cues, g)] for g in grid])
-        lv = hand * own + (1 - hand) * en
-    long = np.convolve(np.pad(lv, 64, 'edge'), np.ones(129) / 129, 'valid'); rank = np.argsort(np.argsort(long)) / len(long)
-    lv = np.clip(.14 + .86 * lv ** 1.25 * (.84 + .2 * rank), 0, 1)
-    for d, u in dark: lv[(grid >= d) & (grid < u)] = 0
-    # colour: with every new part, and every 16 beats in the loud ones
-    steps, last = [0], cues[0][1]
-    for g in range(1, beats):
-        now = look(cues, g)
-        kind = {DROP: PEAK, FLASH: last, RUSH: last}.get(now, now)
-        if (kind != last or look(cues, g - .5) != DROP == now or g - steps[-1] >= (32 if kind == CALM else 16)) and kind != DARK and g - steps[-1] >= 4: steps.append(g)
-        if kind != DARK: last = kind
-    drops = [at for at, what in cues if what == DROP]
-    peaks = [d + k for d in drops for k in range(16, 64, 16) if look(cues, d + k) in (PEAK, DROP) and not any(d < x <= d + k for x in drops)]
-    shots = {'nc_flame': spaced(drops + peaks, 6), 'nc_co2': spaced(drops + [p + 8 for p in drops + peaks if look(cues, p + 8) == PEAK], 6),
-             'nc_spark': spaced(drops + peaks, 31), 'nc_confetti': spaced([d for d in drops if look(cues, d + 15) == PEAK], 32)}
-    real = [(b, n) for b, n in rolls if n >= 3 and en[b * 4:(b + n) * 4].mean() > .45] + [(at, (cues[i + 1][0] if i + 1 < len(cues) else beats) - at) for i, (at, what) in enumerate(cues) if what == RUSH]
-    return dict(groups=groups(lv, tracks, (kick, snare, hats), accents, real, steps, dark, flash, beats), blinds=blinds(flash, bursts, real, beats), beats=beats, level=''.join(chr(48 + int(round(v * 70))) for v in lv), a=ha, b=hb, room=room, fa=flash, fb=flash, bs=[p for p, _ in bursts], bl=[l for _, l in bursts], steps=steps, shots=shots)
+    black = lambda b: any(d <= b + .1 < u for d, u in dark)
+    hits = [[x for x in l if not black(x[0])] for l in hits]
+    kick, snare, hats = hits
+    # the drops: the real ones get everything, the others a new picture and one flash
+    drops = sorted({at for at, what in cues if what == DROP} | {int(u) for d, u in dark if u < beats}); sizes = {d: size(h, plays, int(d)) for d in drops}
+    big = spaced([d for d in drops if sizes[d] >= (BIG, .75 * BIG)[any(u == d for _, u in dark)]], 48)
+    # blinders: 8 beats on the real drops, one flash on the others, a roll that leads into something, and the strongest accents until there are enough
+    beat = lambda b: min(beats - 1, max(0, int(b))); bursts, left = [], MOST * beats
+    def put(b, n, sure=0):
+        nonlocal left
+        n = min([n, beats - b, n if sure else int(left)] + [d - b for d, _ in dark if d >= b] + [p - b for p, _ in bursts if p > b])
+        if n < 2 or black(b) or any(d - 16 <= b < d - 4.1 for d in big) or any(p <= b < p + l + 6 for p, l in bursts): return
+        bursts.append((b, n)); bursts.sort(); left -= n
+    for d in big: put(d, 8, 1)
+    small = [d for d in drops if d not in big and plays[beat(d + 4)] > .6]; left -= len(small)
+    real = [(b, n) for b, n in rolls if n >= 3 and (b + n) % 8 == 0 and plays[beat(b + n + 2)] > .6]
+    for b, n in real: put(b, n)
+    for b, f, r in sorted(accents, key=lambda a: -a[1]):
+        if f >= .6 and plays[beat(b)] > .8 and all(abs(b - d) >= 8 for d in drops): put(b, 4)
+    flash = sorted(set(big + small)); room = thin([(t, 99) for t in flash] + snare + kick)
+    # fire: at the real drops everything, twice; at the smaller ones flames, smoke, flames with sparks, in turn, but not while a real one builds up
+    mild = spaced([d for d in small if not any(u - 32 < d < u + 40 for u in big)], 40); twice = big + [d + 8 for d in big]; fire = [d for i, d in enumerate(mild) if i % 3 != 1]
+    shots = {'nc_flame': spaced(twice + fire, 6), 'nc_co2': spaced(twice + mild[1::3], 6), 'nc_spark': spaced(big + mild[2::3], 12), 'nc_confetti': big}
+    out = dict(blinds=blinds(flash, bursts, real, beats), beats=beats, a=thin(kick), b=thin(snare), room=room, fa=flash, fb=flash, bs=[p for p, _ in bursts], bl=[l for _, l in bursts], shots=shots, sizes=sizes, big=big)
+    return looks.design(out, h, plays, en, beats, dark, big, drops, hits, own)
+
+
+def join(parts, blocks):
+    """the scores of several songs in a row, each from its own beat on: one score"""
+    out = dict(beats=sum(blocks), level='', groups={g: ('', '') for g in parts[0]['groups']}, blinds={g: '' for g in BLINDS}, shots={k: [] for k in parts[0]['shots']}, **{k: [] for k in ('a', 'b', 'room', 'fa', 'fb', 'bs', 'bl', 'steps', 'looks', 'big')}); at = 0
+    for p, n in zip(parts, blocks):
+        full = lambda t, x: (t + x * (n * 4))[:n * 4]
+        out['level'] += full(p['level'], '0'); out['bl'] += p['bl']; out['looks'] += [(l[0] + at,) + tuple(l[1:]) for l in p['looks']]
+        out['groups'] = {g: (a + full(p['groups'][g][0], '0'), b + full(p['groups'][g][1], ' ')) for g, (a, b) in out['groups'].items()}; out['blinds'] = {g: a + full(p['blinds'][g], ' ') for g, a in out['blinds'].items()}
+        for k in ('a', 'b', 'room', 'fa', 'fb', 'bs', 'steps', 'big'): out[k] += [v + at for v in p[k]]
+        for k in out['shots']: out['shots'][k] += [v + at for v in p['shots'][k]]
+        at += n
+    return out
 
 
 def lit(s):
     """as Python for the game"""
     num = lambda l: '[' + ', '.join('%.6g' % round(v, 3) for v in l) + ']'
-    return '{ "beats" : %d, "level" : %s,\n\t"a" : %s,\n\t"b" : %s,\n\t"room" : %s,\n\t"fa" : %s,\n\t"fb" : %s,\n\t"bs" : %s,\n\t"bl" : %s,\n\t"steps" : %s,\n\t"shots" : { %s },\n\t"groups" : %s,\n\t"blinds" : %s }' % (
-        s['beats'], json.dumps(s['level']), *[num(s[k]) for k in ('a', 'b', 'room', 'fa', 'fb', 'bs', 'bl', 'steps')], ', '.join('"%s" : %s' % (k, num(v)) for k, v in s['shots'].items()), '{ %s }' % ', '.join('"%s" : (%s, %s)' % (g, json.dumps(a), json.dumps(b)) for g, (a, b) in s['groups'].items()), json.dumps(s['blinds']))
+    return '{ "beats" : %d, "level" : %s,\n\t"a" : %s,\n\t"b" : %s,\n\t"room" : %s,\n\t"fa" : %s,\n\t"fb" : %s,\n\t"bs" : %s,\n\t"bl" : %s,\n\t"steps" : %s,\n\t"shots" : { %s },\n\t"looks" : %s,\n\t"groups" : %s,\n\t"blinds" : %s }' % (
+        s['beats'], json.dumps(s['level']), *[num(s[k]) for k in ('a', 'b', 'room', 'fa', 'fb', 'bs', 'bl', 'steps')], ', '.join('"%s" : %s' % (k, num(v)) for k, v in s['shots'].items()), '[' + ', '.join('(%g, %d, %d, %d, %g' % tuple(l[:5]) + (', (%d, %d)' % tuple(l[5]) if len(l) > 5 else '') + ')' for l in s['looks']) + ']', '{ %s }' % ', '.join('"%s" : (%s, %s)' % (g, json.dumps(a), json.dumps(b)) for g, (a, b) in s['groups'].items()), json.dumps(s['blinds']))
 
 
 if __name__ == '__main__':
+    import looks
     HERE = os.path.dirname(os.path.abspath(__file__)); env = {}
     game = open(os.path.join(HERE, '..', 'Content', 'Data', 'Scripts', 'NightClub.py'), encoding='latin-1').read()
     exec(re.search(r'^CALM, .*?^BARCUES = [^\n]*', game, re.S | re.M).group(0), env)
     with open(os.path.join(HERE, 'score.txt'), 'w', newline='\n') as f:
-        f.write(lit(make(os.path.join(HERE, 'club_set.mp3'), 140, 800, env['HALLCUES'], CLUB)) + '\n')
+        f.write(lit(make(os.path.join(HERE, 'club_set.mp3'), 140, 800, env['HALLCUES'], own=(looks.THEME, 224))) + '\n')
